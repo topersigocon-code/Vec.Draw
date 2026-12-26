@@ -280,26 +280,52 @@ class MainActivity : AppCompatActivity() {
 
     private fun autosaveFile() = java.io.File(filesDir, "autosave.vdt")
 
-    /** Autosave the current drawing to the app's private storage (no permission needed); an empty drawing clears it. */
+    /**
+     * Persist the complete project atomically in app-private storage. AtomicFile keeps the
+     * previous valid version until the new write has been committed, so a process death or
+     * storage error cannot turn a recoverable drawing into a truncated autosave.
+     */
     private fun saveDoc() {
         if (!::cv.isInitialized) return
+        val atomic = android.util.AtomicFile(autosaveFile())
         try {
-            val f = autosaveFile()
-            if (cv.pages.size == 1 && cv.doc.objs.isEmpty()) { f.delete(); return }
-            val tmp = java.io.File(filesDir, "autosave.tmp")
-            tmp.writeText(cv.projectJson().toString())
-            if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+            if (cv.pages.size == 1 && cv.doc.objs.isEmpty()) {
+                atomic.delete()
+                return
+            }
+            val payload = cv.projectJson().toString().toByteArray(Charsets.UTF_8)
+            val stream = atomic.startWrite()
+            try {
+                stream.write(payload)
+                stream.flush()
+                atomic.finishWrite(stream)
+            } catch (e: Throwable) {
+                atomic.failWrite(stream)
+                throw e
+            }
             getSharedPreferences("vd", MODE_PRIVATE).edit().putInt("activeLayer", cv.activeLayer).apply()
-        } catch (e: Throwable) { }
+        } catch (e: Throwable) {
+            android.util.Log.e("VecDraw", "Autosave failed; previous committed data was preserved when possible", e)
+        }
     }
 
+    /** Restore through AtomicFile so an interrupted earlier write can fall back to its backup. */
     private fun restoreDoc() {
-        val f = autosaveFile(); if (!f.exists()) return
+        val f = autosaveFile()
+        if (!f.exists() && !java.io.File(f.path + ".bak").exists()) return
         try {
-            val (pl, pc) = Project.fromJson(JSONObject(f.readText())); cv.loadProject(pl, pc)
+            val atomic = android.util.AtomicFile(f)
+            val payload = atomic.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val (pl, pc) = Project.fromJson(JSONObject(payload))
+            if (pl.isEmpty()) throw IllegalStateException("Autosave contains no pages")
+            cv.loadProject(pl, pc)
             cv.activeLayer = getSharedPreferences("vd", MODE_PRIVATE).getInt("activeLayer", 0).coerceIn(0, cv.doc.layers.lastIndex)
             toast("Restored your last drawing")
-        } catch (e: Throwable) { f.delete() }
+        } catch (e: Throwable) {
+            // Keep the original recovery data for diagnostics instead of silently deleting it.
+            android.util.Log.e("VecDraw", "Could not restore autosave; recovery data was retained", e)
+            toast("Autosave could not be opened. The recovery file was kept.")
+        }
     }
 
     private fun newDrawing() {

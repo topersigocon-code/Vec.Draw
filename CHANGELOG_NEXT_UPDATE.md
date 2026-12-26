@@ -24,3 +24,14 @@
 - Added per-font, total archive, and entry-count limits; invalid and unsupported entries are skipped.
 - Prevented imported font filenames from overwriting existing fonts by generating unique names.
 - Existing single-font `.ttf` / `.otf` import remains available.
+
+
+## Vec.Draw 0.3.0 — Update 5: crash-safe autosave
+
+- Replaced the delete-then-rename autosave fallback with Android `AtomicFile`.
+- Writes are committed only after the complete project JSON has been flushed; failed writes call `failWrite` so the previous committed version can be recovered.
+- Restore uses `AtomicFile.openRead()`, allowing Android to recover its backup after an interrupted write.
+- Invalid autosave data is retained for diagnostics/recovery instead of being silently deleted; the app reports the restore problem and remains usable.
+- Bumped app version to `0.3.0` / versionCode `3`.
+
+Verification: source changes and ZIP structure checked. A local Android build and on-device interruption tests remain pending because this environment has no installed Gradle executable or Android SDK.

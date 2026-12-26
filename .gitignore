@@ -3,3 +3,10 @@ build/
 local.properties
 .idea/
 *.iml
+
+# Android release-signing material — never commit private credentials
+*.jks
+*.keystore
+*.p12
+key.properties
+keystore.properties

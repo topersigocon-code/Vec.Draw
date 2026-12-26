@@ -70,3 +70,12 @@ Run these checks on a debug APK built from the same commit. Record device model,
 - [ ] Import a corrupt ZIP and a ZIP with invalid font data; verify a clear failure/empty result and no app crash.
 - [ ] Import a font whose filename already exists; verify the existing font is not overwritten.
 - [ ] Force-close and reopen the app; verify imported fonts remain available.
+
+
+## Update 5 — Crash-safe autosave recovery
+- [ ] Draw a project with multiple pages, layers, paths, text, and imported images; background the app and reopen it.
+- [ ] Force-stop the app after a successful autosave; verify the last committed project restores.
+- [ ] Simulate an interrupted autosave write in a test build; verify AtomicFile restores the previous committed version.
+- [ ] Make the autosave file invalid in a test build; verify the app remains usable and retains the recovery file rather than deleting it.
+- [ ] Start a new empty single-page drawing; verify the previous autosave is cleared.
+- [ ] Confirm autosave remains entirely app-private and requires no storage permission.

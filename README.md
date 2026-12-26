@@ -25,7 +25,7 @@ Layouts: Classic panels (default) or Full canvas (Settings -> Layout, or menu ->
 
 ## Development status
 
-See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for the staged plan and [QA_CHECKLIST.md](QA_CHECKLIST.md) for regression testing. The Object Manager now includes layer rename, duplicate, reorder, and delete actions; deleting a layer moves its objects to a surviving layer. These operations retain the existing `.vdt` layer-index representation. Undo/redo snapshots now cover the active page's object data, layers, guides, dimensions, unit, grid spacing, and active layer; page-list operations remain outside undo history for now.
+See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for the staged plan and [QA_CHECKLIST.md](QA_CHECKLIST.md) for regression testing. Autosave now uses Android AtomicFile to protect the previous committed project against interrupted writes; invalid recovery data is retained for diagnosis. The Object Manager includes layer rename, duplicate, reorder, and delete actions; deleting a layer moves its objects to a surviving layer. These operations retain the existing `.vdt` layer-index representation. Undo/redo snapshots now cover the active page's object data, layers, guides, dimensions, unit, grid spacing, and active layer; page-list operations remain outside undo history for now.
 
 Build validation is still required on an Android SDK-equipped environment. Do not treat source inspection alone as proof that a release APK works on-device.
 
@@ -41,3 +41,11 @@ This is the first typography increment; character-range formatting, per-letter k
 
 ### Importing custom fonts
 Use **Edit → Import font (.ttf / .otf)…** to add one font, or **Edit → Import font collection (.zip)…** to import all valid TTF/OTF files in a ZIP archive. The Android document picker can browse supported external SD-card locations. Imported fonts are copied into Vec.Draw's private app storage and remain available offline; they are not installed system-wide. ZIP import ignores non-font files and applies size/entry limits for safety.
+
+
+### Update 5 — crash-safe autosave
+Autosave is committed with Android `AtomicFile`. An interrupted write can fall back to the previous committed file. If project JSON cannot be restored, Vec.Draw retains the recovery data and reports the problem instead of deleting the file.
+
+### GitHub update/build workflow
+- Upload a full project ZIP to `updates/` to run `unpack.yml`. The workflow rejects unsafe ZIP paths and symbolic links, applies files additively, and never replaces `.github/` workflows. It does not delete files missing from an update archive.
+- Run `ci.yml` manually from GitHub Actions to execute the Android unit-test task and debug APK build. It uploads `VecDraw-debug-apk` on success and always uploads `VecDraw-CI-report` with the build log when the job reaches the build step.
