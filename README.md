@@ -12,7 +12,7 @@ Docking: Properties/Status/Toolbox/Palette are docked by default; docked panels 
 Saved between sessions (SharedPreferences, on pause): panel positions/sizes/visibility, snapping and grid toggles, last tool, default fill/outline style, mesh/polygon/star settings. Menu: Reset panel layout.
 Autosave: the drawing is written to internal storage (autosave.vdt) whenever the app is paused and restored on next launch (undo history is not kept). Use Save project to keep a copy you can share.
 SVG import (paths, basic shapes, groups, transforms, solid colours), true contour offset (path booleans), perspective extrude, and mesh / gradient / pattern frames that rotate with the object.
-Settings (☰ → Settings…): canvas/grid/guide/selection colours, grid opacity, panel opacity, tool icon size, snap radius and object-snap types, freehand smoothing, undo steps. Panels: drag title to move, ◢ to resize, tap title for dock/size menu; panels never overlap each other (they snap flush or are moved to the nearest free spot).
+Settings (☰ → Settings…): canvas/grid/guide/selection colours, grid opacity, panel opacity, tool icon size, palette column count (3–10), palette swatch size (22–52 dp), snap radius and object-snap types, freehand smoothing, undo steps. Panels: drag title to move, ◢ to resize, tap title for dock/size menu; panels never overlap each other (they snap flush or are moved to the nearest free spot).
 Toolbox is a single column; ▾ on any panel opens a flyout with everything in it. Hiding a panel collapses it to its title bar (tap the title to bring it back).
 Settings now include Touch handle size. Properties controls are grouped (Colour / Outline / Effects / Size & position) and wrap in the vertical / flyout layout. Panels → Tidy titles lines up collapsed title bars.
 Group / Ungroup, Copy / Cut / Paste (+ in place), Align and Distribute (groups move as one), Combine / Break apart with real holes (even-odd), Weld / Intersect / Exclude / Trim / Subtract. Results of shape operations are fine polylines. Holes of compound shapes are not node-editable.
@@ -49,3 +49,7 @@ Autosave is committed with Android `AtomicFile`. An interrupted write can fall b
 ### GitHub update/build workflow
 - Upload a full project ZIP to `updates/` to run `unpack.yml`. The workflow rejects unsafe ZIP paths and symbolic links, applies files additively, and never replaces `.github/` workflows. It does not delete files missing from an update archive.
 - Run `ci.yml` manually from GitHub Actions to execute the Android unit-test task and debug APK build. It uploads `VecDraw-debug-apk` on success and always uploads `VecDraw-CI-report` with the build log when the job reaches the build step.
+
+
+### Update 08 — palette workspace controls
+Palette column count and swatch size are adjustable in Settings and persist across app restarts. The colour panel and full-canvas palette flyout both use these preferences.

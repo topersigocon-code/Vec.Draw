@@ -74,3 +74,12 @@ A feature is complete only when it has: (1) a documented user workflow, (2) inpu
 - [ ] Add true nested group model and tree rendering (current group IDs remain flat).
 - [ ] Add isolate mode and multi-selection controls.
 - [ ] Add project-level page history and automated tests.
+
+
+## Update 08 — Workspace customization foundation
+
+- [x] Add persisted palette column count (3–10) to Settings.
+- [x] Add persisted palette swatch size (22–52 dp) to Settings.
+- [x] Apply palette layout preferences whenever the colour panel is opened.
+- [ ] Add toolbox width/compactness and per-workspace presets in a later update.
+- [ ] Add UI regression coverage on Android 10+ devices.

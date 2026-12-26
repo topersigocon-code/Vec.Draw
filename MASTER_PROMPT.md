@@ -110,7 +110,7 @@ The current signature **gold accent** must be retained. Preserve the existing Da
 
 Provide settings and interactions for:
 - Toolbox compactness and adjustable tool icon size/width.
-- Color palette width and swatch size.
+- Color palette width and swatch size (initial implementation: adjustable 3–10 columns and 22–52 dp swatches, persisted across restarts).
 - Panel spacing, opacity, position, width/height, and resizing.
 - Draggable panels and docking/reflow behavior.
 - Collapsible side panels and saved panel visibility/positions.

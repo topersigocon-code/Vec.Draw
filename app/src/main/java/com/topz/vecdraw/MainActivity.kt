@@ -231,6 +231,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingWrite: ((OutputStream) -> Unit)? = null
     private var palMode = 0
     private var panelAlpha = 0.93f; private var iconDp = 30; private var appliedIcon = 0
+    private var paletteColumns = 6; private var paletteSwatchDp = 36
     private var iconSizeApplier: (Int) -> Unit = {}
     private var panelsHidden = false
     private val hiddenBefore = mutableSetOf<String>()
@@ -346,7 +347,7 @@ class MainActivity : AppCompatActivity() {
             .putInt("palMode", palMode).putString("tool", cv.tool.name)
             .putInt("bg", cv.bgColor).putInt("gridc", cv.gridColor).putInt("gridA", cv.gridAlpha).putInt("guidec", cv.guideColor).putInt("selc", cv.selColor)
             .putFloat("snapR", cv.snapRadius).putBoolean("snapN", cv.snapNodes).putBoolean("snapC", cv.snapCenters).putBoolean("snapE", cv.snapEdges)
-            .putBoolean("fullMode", fullMode).putBoolean("leftH", leftHanded).putBoolean("pressure", cv.pressureStroke).putInt("lassoMode", cv.lassoMode).putBoolean("rulers", cv.showRulers).putBoolean("tapG", cv.tapGestures).putFloat("hScale", cv.handleScale).putFloat("fhEps", cv.freehandEps).putInt("undoN", cv.undoLimit).putFloat("pAlpha", panelAlpha).putInt("iconDp", iconDp)
+            .putBoolean("fullMode", fullMode).putBoolean("leftH", leftHanded).putBoolean("pressure", cv.pressureStroke).putInt("lassoMode", cv.lassoMode).putBoolean("rulers", cv.showRulers).putBoolean("tapG", cv.tapGestures).putFloat("hScale", cv.handleScale).putFloat("fhEps", cv.freehandEps).putInt("undoN", cv.undoLimit).putFloat("pAlpha", panelAlpha).putInt("iconDp", iconDp).putInt("palCols", paletteColumns).putInt("palSwatch", paletteSwatchDp)
             .putString("st_fill", colStr(st.fill)).putString("st_fill2", colStr(st.fill2)).putString("st_stroke", colStr(st.stroke))
             .putFloat("st_sw", st.strokeW).putInt("st_cap", st.cap).putInt("st_join", st.join).putInt("st_dash", st.dash)
             .putBoolean("st_arrow", st.arrow).putFloat("st_alpha", st.alpha).putBoolean("st_shadow", st.shadow)
@@ -374,6 +375,7 @@ class MainActivity : AppCompatActivity() {
         cv.snapCenters = sp.getBoolean("snapC", false); cv.snapEdges = sp.getBoolean("snapE", false)
         fullMode = sp.getBoolean("fullMode", false); leftHanded = sp.getBoolean("leftH", false); cv.pressureStroke = sp.getBoolean("pressure", true); cv.lassoMode = sp.getInt("lassoMode", 2).coerceIn(0, 2); cv.showRulers = sp.getBoolean("rulers", true); cv.tapGestures = sp.getBoolean("tapG", true); cv.handleScale = sp.getFloat("hScale", 1f).coerceIn(0.6f, 2f); cv.freehandEps = sp.getFloat("fhEps", cv.freehandEps).coerceIn(1f, 10f); cv.undoLimit = sp.getInt("undoN", cv.undoLimit).coerceIn(10, 200)
         panelAlpha = sp.getFloat("pAlpha", panelAlpha).coerceIn(0.3f, 1f); iconDp = sp.getInt("iconDp", iconDp).coerceIn(24, 44)
+        paletteColumns = sp.getInt("palCols", paletteColumns).coerceIn(3, 10); paletteSwatchDp = sp.getInt("palSwatch", paletteSwatchDp).coerceIn(22, 52)
         cv.applyTheme()
         st.fill = col("st_fill", st.fill); st.fill2 = col("st_fill2", null); st.stroke = col("st_stroke", st.stroke)
         st.strokeW = sp.getFloat("st_sw", st.strokeW); st.cap = sp.getInt("st_cap", 0).coerceIn(0, 2); st.join = sp.getInt("st_join", 0).coerceIn(0, 2)
@@ -617,12 +619,12 @@ class MainActivity : AppCompatActivity() {
     private fun paletteFlyout(dismiss: () -> Unit): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(6), dp(6), dp(6), dp(6)) }
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val grid = GridLayout(this).apply { columnCount = 6 }
+        val grid = GridLayout(this).apply { columnCount = paletteColumns }
         fun fill(mode: Int) {
-            grid.removeAllViews()
+            grid.removeAllViews(); grid.columnCount = paletteColumns
             for (c in paletteColors(mode)) {
                 val v = View(this); setSwatch(v, c)
-                v.layoutParams = GridLayout.LayoutParams().apply { width = dp(36); height = dp(36); setMargins(dp(3), dp(3), dp(3), dp(3)) }
+                v.layoutParams = GridLayout.LayoutParams().apply { width = dp(paletteSwatchDp); height = dp(paletteSwatchDp); setMargins(dp(3), dp(3), dp(3), dp(3)) }
                 v.setOnClickListener { cv.setFill(c); dismiss() }
                 v.setOnLongClickListener { cv.setStroke(c); dismiss(); true }
                 grid.addView(v)
@@ -698,7 +700,7 @@ class MainActivity : AppCompatActivity() {
     private fun resetSettings() {
         cv.bgColor = 0xFF1B1D21.toInt(); cv.gridColor = Color.BLACK; cv.gridAlpha = 15; cv.guideColor = 0xFF00BCD4.toInt(); cv.selColor = GOLD
         cv.snapRadius = 10f; cv.snapNodes = true; cv.snapCenters = false; cv.snapEdges = false; cv.freehandEps = 2f; cv.undoLimit = 60; cv.handleScale = 1f; cv.showRulers = true; cv.tapGestures = true; cv.pressureStroke = true
-        panelAlpha = 0.93f; iconDp = 30; applySettings()
+        panelAlpha = 0.93f; iconDp = 30; paletteColumns = 6; paletteSwatchDp = 36; applySettings()
     }
 
     private fun settingsDialog() {
@@ -735,6 +737,8 @@ class MainActivity : AppCompatActivity() {
         head("Panels")
         slider("Panel opacity", 30, 100, { (panelAlpha * 100).toInt() }, { panelAlpha = it / 100f }, "%")
         slider("Tool icon size", 24, 44, { iconDp }, { iconDp = it }, " dp")
+        slider("Palette columns", 3, 10, { paletteColumns }, { paletteColumns = it }, "")
+        slider("Palette swatch size", 22, 52, { paletteSwatchDp }, { paletteSwatchDp = it }, " dp")
         head("Snapping")
         slider("Snap radius", 4, 30, { cv.snapRadius.toInt() }, { cv.snapRadius = it.toFloat() }, " px")
         check("To object nodes", { cv.snapNodes }, { cv.snapNodes = it })
@@ -1402,12 +1406,12 @@ class MainActivity : AppCompatActivity() {
         box.addView(wheel, LinearLayout.LayoutParams(dp(210), dp(210)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) })
         box.addView(label("Brightness")); box.addView(vsb)
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val grid = GridLayout(this).apply { columnCount = 6 }
+        val grid = GridLayout(this).apply { columnCount = paletteColumns }
         fun fill(mode: Int) {
-            grid.removeAllViews()
+            grid.removeAllViews(); grid.columnCount = paletteColumns
             for (c in paletteColors(mode)) {
                 val sw = View(this); setSwatch(sw, c)
-                sw.layoutParams = GridLayout.LayoutParams().apply { width = dp(36); height = dp(36); setMargins(dp(3), dp(3), dp(3), dp(3)) }
+                sw.layoutParams = GridLayout.LayoutParams().apply { width = dp(paletteSwatchDp); height = dp(paletteSwatchDp); setMargins(dp(3), dp(3), dp(3), dp(3)) }
                 sw.setOnClickListener { applyCol(c); wheel.setColor(c); vsb.progress = (wheel.value * 100).toInt() }
                 grid.addView(sw)
             }

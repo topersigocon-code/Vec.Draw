@@ -35,3 +35,14 @@
 - Bumped app version to `0.3.0` / versionCode `3`.
 
 Verification: source changes and ZIP structure checked. A local Android build and on-device interruption tests remain pending because this environment has no installed Gradle executable or Android SDK.
+
+
+## Vec.Draw 0.3.1 — Update 08: palette workspace controls
+
+- Added Settings controls for palette column count (3–10).
+- Added Settings controls for palette swatch size (22–52 dp).
+- Persisted both preferences across app restarts using the existing UI preferences store.
+- The colour panel now rebuilds its swatch grid using the saved values.
+- Preserved the existing colour modes, custom palette, colour picker, and editing behaviour.
+
+Verification: source-level assertions and archive integrity checks performed. A fresh Android Gradle build and device-level layout test are still required in GitHub Actions/on the phone.
