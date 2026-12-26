@@ -53,3 +53,7 @@ Autosave is committed with Android `AtomicFile`. An interrupted write can fall b
 
 ### Update 08 — palette workspace controls
 Palette column count and swatch size are adjustable in Settings and persist across app restarts. The colour panel and full-canvas palette flyout both use these preferences.
+
+
+### Toolbox customization (Update 09)
+Settings → Panels now provides adjustable toolbox width (56–104 dp), three vertical spacing presets (Compact, Standard, Comfortable), and independent tool icon sizing. Preferences are restored automatically. Existing tool selection and long-press options remain available.

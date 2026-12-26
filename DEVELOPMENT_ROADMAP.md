@@ -83,3 +83,7 @@ A feature is complete only when it has: (1) a documented user workflow, (2) inpu
 - [x] Apply palette layout preferences whenever the colour panel is opened.
 - [ ] Add toolbox width/compactness and per-workspace presets in a later update.
 - [ ] Add UI regression coverage on Android 10+ devices.
+
+
+## Update 09 status — completed in source
+Toolbox width and vertical density customization are implemented and persisted. Horizontal toolbox orientation remains a follow-up item pending layout/device validation so the existing dock and scroll behavior is not destabilized.

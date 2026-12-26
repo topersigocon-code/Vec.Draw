@@ -46,3 +46,9 @@ Verification: source changes and ZIP structure checked. A local Android build an
 - Preserved the existing colour modes, custom palette, colour picker, and editing behaviour.
 
 Verification: source-level assertions and archive integrity checks performed. A fresh Android Gradle build and device-level layout test are still required in GitHub Actions/on the phone.
+
+
+## Update 09 completed — Toolbox customization
+- Added adjustable toolbox width and three vertical density presets.
+- Preserved independent icon sizing, tool selection, and long-press options.
+- Next: evaluate horizontal toolbox mode and workspace-aware responsive layout after device testing.
