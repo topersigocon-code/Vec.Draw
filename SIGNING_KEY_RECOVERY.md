@@ -91,3 +91,7 @@ The CI workflow should decode the secret to a temporary runner file, expose only
 - Never include the keystore in project ZIP backups or GitHub artifacts.
 - Do not send passwords or keystore bytes in chat.
 - If the new keystore is lost, later APKs signed with a replacement key will again require uninstalling the current sideloaded app.
+
+## Current CI automation
+
+The CI workflow keeps the debug build available and conditionally creates a signed release APK when all four signing secrets are configured. It decodes the keystore only into the temporary GitHub runner directory, verifies the APK signature, uploads the signed APK as an artifact, and removes the temporary keystore afterward. See `scripts/README-SIGNING.md`.
