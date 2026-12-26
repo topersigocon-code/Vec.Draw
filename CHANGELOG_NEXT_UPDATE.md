@@ -52,3 +52,15 @@ Verification: source-level assertions and archive integrity checks performed. A 
 - Added adjustable toolbox width and three vertical density presets.
 - Preserved independent icon sizing, tool selection, and long-press options.
 - Next: evaluate horizontal toolbox mode and workspace-aware responsive layout after device testing.
+
+
+## Vec.Draw 0.3.3 — Update 10: compact toolbox and update signing clarity
+
+- Reduced the default Toolbox width from 64 dp to 48 dp; available width is now 44–88 dp.
+- Compact spacing is now the default; cell height, margins, and panel padding are reduced.
+- Toolbox icons automatically scale down to fit the selected width without changing the global icon-size preference.
+- Preserved all tool actions, long-press options, active-tool highlighting, and persisted user preferences.
+- Clarified the distinction between Debug APK and signed Release APK: only the signed Release APK should be used for routine updates.
+- Bumped app version to 0.3.3 / versionCode 6.
+
+Verification: source-level checks and ZIP integrity checks performed. Android Gradle compilation and signed APK fingerprint verification must be completed by GitHub Actions.

@@ -1,7 +1,7 @@
 # VecDraw by Topz
 Offline CorelDRAW-inspired vector editor for Android 10+ (Kotlin, no Compose, no network permission).
 
-Build: push to GitHub → Actions → "Build APK" → download `VecDraw-debug-apk`. Or locally: `gradle assembleDebug` (JDK 17, Android SDK 34).
+Build: run GitHub Actions → Android CI. For normal app updates, install `VecDraw-signed-release-apk` (requires the permanent signing secrets); `VecDraw-debug-apk` is for testing and cannot update a release-signed installation. If the currently installed app was signed with a different key, Android requires a one-time uninstall before installing the new-key release. Future releases must reuse the same keystore. Or locally: `gradle assembleDebug` (JDK 17, Android SDK 34).
 Project is `app/` + Gradle Kotlin DSL; Gradle wrapper is intentionally not committed (CI uses setup-gradle 8.4; run `gradle wrapper` locally if you want one).
 
 Added: Knife, Virtual Segment Delete, Envelope (4-corner), Mesh fill (colour grid, vector output).
@@ -46,6 +46,12 @@ Use **Edit → Import font (.ttf / .otf)…** to add one font, or **Edit → Imp
 ### Update 5 — crash-safe autosave
 Autosave is committed with Android `AtomicFile`. An interrupted write can fall back to the previous committed file. If project JSON cannot be restored, Vec.Draw retains the recovery data and reports the problem instead of deleting the file.
 
+### Release APK signing and direct updates
+- GitHub Actions Secrets must contain the Base64 permanent keystore and its store password, key alias, and key password. Keep these values private; never put the keystore or credentials in the repository or update ZIP.
+- The `unpack.yml` workflow deliberately excludes `.github/`. Therefore, if the repository still produces only `VecDraw-debug-apk`, manually replace `.github/workflows/ci.yml` in GitHub with the version in this project before running Android CI again.
+- Download `VecDraw-signed-release-apk` for normal installation/update. The Debug APK uses a different debug certificate and cannot update a Release-signed app.
+- A one-time uninstall is required only when the currently installed APK has a different signing certificate (for example, an old debug-signed install or an APK signed with the lost old key). After installing a release signed by the permanent new key, every future release must use that same keystore so Android can update in place. Back up `.vdt` files before any required uninstall.
+
 ### GitHub update/build workflow
 - Upload a full project ZIP to `updates/` to run `unpack.yml`. The workflow rejects unsafe ZIP paths and symbolic links, applies files additively, and never replaces `.github/` workflows. It does not delete files missing from an update archive.
 - Run `ci.yml` manually from GitHub Actions to execute the Android unit-test task and debug APK build. It uploads `VecDraw-debug-apk` on success and always uploads `VecDraw-CI-report` with the build log when the job reaches the build step.
@@ -56,4 +62,4 @@ Palette column count and swatch size are adjustable in Settings and persist acro
 
 
 ### Toolbox customization (Update 09)
-Settings → Panels now provides adjustable toolbox width (56–104 dp), three vertical spacing presets (Compact, Standard, Comfortable), and independent tool icon sizing. Preferences are restored automatically. Existing tool selection and long-press options remain available.
+Settings → Panels provides adjustable toolbox width (44–88 dp), three vertical spacing presets (Compact, Standard, Comfortable), and independent tool icon sizing. Update 10 makes Compact (48 dp) the default and automatically scales icons to fit narrow widths. Preferences are restored automatically. Existing tool selection and long-press options remain available.

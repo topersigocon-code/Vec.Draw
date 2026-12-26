@@ -232,7 +232,7 @@ class MainActivity : AppCompatActivity() {
     private var palMode = 0
     private var panelAlpha = 0.93f; private var iconDp = 30; private var appliedIcon = 0
     private var paletteColumns = 6; private var paletteSwatchDp = 36
-    private var toolboxWidthDp = 64; private var toolboxDensity = 1
+    private var toolboxWidthDp = 48; private var toolboxDensity = 0
     private var iconSizeApplier: (Int) -> Unit = {}
     private var toolboxCellApplier: () -> Unit = {}
     private var panelsHidden = false
@@ -349,7 +349,7 @@ class MainActivity : AppCompatActivity() {
             .putInt("palMode", palMode).putString("tool", cv.tool.name)
             .putInt("bg", cv.bgColor).putInt("gridc", cv.gridColor).putInt("gridA", cv.gridAlpha).putInt("guidec", cv.guideColor).putInt("selc", cv.selColor)
             .putFloat("snapR", cv.snapRadius).putBoolean("snapN", cv.snapNodes).putBoolean("snapC", cv.snapCenters).putBoolean("snapE", cv.snapEdges)
-            .putBoolean("fullMode", fullMode).putBoolean("leftH", leftHanded).putBoolean("pressure", cv.pressureStroke).putInt("lassoMode", cv.lassoMode).putBoolean("rulers", cv.showRulers).putBoolean("tapG", cv.tapGestures).putFloat("hScale", cv.handleScale).putFloat("fhEps", cv.freehandEps).putInt("undoN", cv.undoLimit).putFloat("pAlpha", panelAlpha).putInt("iconDp", iconDp).putInt("palCols", paletteColumns).putInt("palSwatch", paletteSwatchDp).putInt("toolboxWidth", toolboxWidthDp).putInt("toolboxDensity", toolboxDensity)
+            .putBoolean("fullMode", fullMode).putBoolean("leftH", leftHanded).putBoolean("pressure", cv.pressureStroke).putInt("lassoMode", cv.lassoMode).putBoolean("rulers", cv.showRulers).putBoolean("tapG", cv.tapGestures).putFloat("hScale", cv.handleScale).putFloat("fhEps", cv.freehandEps).putInt("undoN", cv.undoLimit).putFloat("pAlpha", panelAlpha).putInt("iconDp", iconDp).putInt("palCols", paletteColumns).putInt("palSwatch", paletteSwatchDp).putInt("toolboxWidth", toolboxWidthDp).putInt("toolboxDensity", toolboxDensity).putBoolean("toolboxCompactV10", true)
             .putString("st_fill", colStr(st.fill)).putString("st_fill2", colStr(st.fill2)).putString("st_stroke", colStr(st.stroke))
             .putFloat("st_sw", st.strokeW).putInt("st_cap", st.cap).putInt("st_join", st.join).putInt("st_dash", st.dash)
             .putBoolean("st_arrow", st.arrow).putFloat("st_alpha", st.alpha).putBoolean("st_shadow", st.shadow)
@@ -378,7 +378,16 @@ class MainActivity : AppCompatActivity() {
         fullMode = sp.getBoolean("fullMode", false); leftHanded = sp.getBoolean("leftH", false); cv.pressureStroke = sp.getBoolean("pressure", true); cv.lassoMode = sp.getInt("lassoMode", 2).coerceIn(0, 2); cv.showRulers = sp.getBoolean("rulers", true); cv.tapGestures = sp.getBoolean("tapG", true); cv.handleScale = sp.getFloat("hScale", 1f).coerceIn(0.6f, 2f); cv.freehandEps = sp.getFloat("fhEps", cv.freehandEps).coerceIn(1f, 10f); cv.undoLimit = sp.getInt("undoN", cv.undoLimit).coerceIn(10, 200)
         panelAlpha = sp.getFloat("pAlpha", panelAlpha).coerceIn(0.3f, 1f); iconDp = sp.getInt("iconDp", iconDp).coerceIn(24, 44)
         paletteColumns = sp.getInt("palCols", paletteColumns).coerceIn(3, 10); paletteSwatchDp = sp.getInt("palSwatch", paletteSwatchDp).coerceIn(22, 52)
-        toolboxWidthDp = sp.getInt("toolboxWidth", toolboxWidthDp).coerceIn(56, 104); toolboxDensity = sp.getInt("toolboxDensity", toolboxDensity).coerceIn(0, 2)
+        val previousToolboxWidth = sp.getInt("toolboxWidth", 64)
+        val previousToolboxDensity = sp.getInt("toolboxDensity", 1)
+        if (!sp.getBoolean("toolboxCompactV10", false)) {
+            // Migrate the previous factory defaults once; retain any clearly customized values.
+            if (previousToolboxWidth == 64 && previousToolboxDensity == 1) {
+                sp.edit().putInt("toolboxWidth", 48).putInt("toolboxDensity", 0).putInt("p_Toolbox_w", dp(48)).apply()
+            }
+            sp.edit().putBoolean("toolboxCompactV10", true).apply()
+        }
+        toolboxWidthDp = sp.getInt("toolboxWidth", toolboxWidthDp).coerceIn(44, 88); toolboxDensity = sp.getInt("toolboxDensity", toolboxDensity).coerceIn(0, 2)
         cv.applyTheme()
         st.fill = col("st_fill", st.fill); st.fill2 = col("st_fill2", null); st.stroke = col("st_stroke", st.stroke)
         st.strokeW = sp.getFloat("st_sw", st.strokeW); st.cap = sp.getInt("st_cap", 0).coerceIn(0, 2); st.join = sp.getInt("st_join", 0).coerceIn(0, 2)
@@ -702,7 +711,7 @@ class MainActivity : AppCompatActivity() {
     private fun resetSettings() {
         cv.bgColor = 0xFF1B1D21.toInt(); cv.gridColor = Color.BLACK; cv.gridAlpha = 15; cv.guideColor = 0xFF00BCD4.toInt(); cv.selColor = GOLD
         cv.snapRadius = 10f; cv.snapNodes = true; cv.snapCenters = false; cv.snapEdges = false; cv.freehandEps = 2f; cv.undoLimit = 60; cv.handleScale = 1f; cv.showRulers = true; cv.tapGestures = true; cv.pressureStroke = true
-        panelAlpha = 0.93f; iconDp = 30; paletteColumns = 6; paletteSwatchDp = 36; toolboxWidthDp = 64; toolboxDensity = 1; applySettings()
+        panelAlpha = 0.93f; iconDp = 30; paletteColumns = 6; paletteSwatchDp = 36; toolboxWidthDp = 48; toolboxDensity = 0; applySettings()
     }
 
     private fun settingsDialog() {
@@ -739,8 +748,9 @@ class MainActivity : AppCompatActivity() {
         head("Panels")
         slider("Panel opacity", 30, 100, { (panelAlpha * 100).toInt() }, { panelAlpha = it / 100f }, "%")
         slider("Tool icon size", 24, 44, { iconDp }, { iconDp = it }, " dp")
-        slider("Toolbox width", 56, 104, { toolboxWidthDp }, { toolboxWidthDp = it }, " dp")
-        slider("Toolbox density (0 compact, 1 standard, 2 comfortable)", 0, 2, { toolboxDensity }, { toolboxDensity = it }, "")
+        slider("Toolbox width", 44, 88, { toolboxWidthDp }, { toolboxWidthDp = it }, " dp")
+        slider("Toolbox spacing (0 Compact, 1 Standard, 2 Comfortable)", 0, 2, { toolboxDensity }, { toolboxDensity = it }, "")
+        col.addView(TextView(this).apply { text = "Compact is the default. Toolbox icons automatically shrink when needed to fit the selected width."; textSize = 11f; setTextColor(0xAAFFFFFF.toInt()); setPadding(0, dp(3), 0, dp(6)) })
         slider("Palette columns", 3, 10, { paletteColumns }, { paletteColumns = it }, "")
         slider("Palette swatch size", 22, 52, { paletteSwatchDp }, { paletteSwatchDp = it }, " dp")
         head("Snapping")
@@ -802,24 +812,30 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Toolbox ----------
     private fun toolbox(): View {
-        val grid = GridLayout(this).apply { columnCount = 1; setPadding(dp(3), dp(3), dp(3), dp(3)) }
+        val grid = GridLayout(this).apply { columnCount = 1; setPadding(dp(2), dp(2), dp(2), dp(2)) }
         val icons = HashMap<Tool, FrameLayout>()
+        fun toolboxIconDp() = minOf(iconDp, (toolboxWidthDp - 18).coerceAtLeast(22))
         fun updateCells() {
-            val gap = when (toolboxDensity) { 0 -> 1; 2 -> 4; else -> 2 }
-            val extra = when (toolboxDensity) { 0 -> 8; 2 -> 20; else -> 14 }
+            val gap = when (toolboxDensity) { 0 -> 1; 2 -> 3; else -> 2 }
+            val extra = when (toolboxDensity) { 0 -> 6; 2 -> 16; else -> 10 }
+            val cellWidth = (toolboxWidthDp - 6).coerceAtLeast(36)
+            val cellIcon = toolboxIconDp()
             for (cell in icons.values) {
                 cell.layoutParams = (cell.layoutParams as GridLayout.LayoutParams).apply {
-                    width = dp((toolboxWidthDp - 8).coerceAtLeast(iconDp + 8)); height = dp(iconDp + extra)
+                    width = dp(cellWidth); height = dp(cellIcon + extra)
                     setMargins(dp(gap), dp(gap), dp(gap), dp(gap))
                 }
                 cell.requestLayout()
+                (cell.getChildAt(0).layoutParams as FrameLayout.LayoutParams).let { lp ->
+                    lp.width = dp(cellIcon); lp.height = dp(cellIcon); cell.getChildAt(0).layoutParams = lp
+                }
             }
         }
         for (t in Tool.values()) {
             val cell = FrameLayout(this).apply {
-                layoutParams = GridLayout.LayoutParams().apply { width = dp(toolboxWidthDp - 8); height = dp(iconDp + 14); setMargins(dp(2), dp(2), dp(2), dp(2)) }
+                layoutParams = GridLayout.LayoutParams().apply { width = dp((toolboxWidthDp - 6).coerceAtLeast(36)); height = dp(toolboxIconDp() + 6); setMargins(dp(1), dp(1), dp(1), dp(1)) }
                 background = GradientDrawable().apply { setColor(0x22FFFFFF); cornerRadius = dp(8).toFloat() }
-                addView(IconView(context, t.icon), FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
+                addView(IconView(context, t.icon), FrameLayout.LayoutParams(dp(toolboxIconDp()), dp(toolboxIconDp()), Gravity.CENTER))
                 setOnClickListener { cv.tool = t; toast(when (t) { Tool.MESH -> "Mesh: drag points; select a point, then drag its handles to curve edges; tap a colour to paint"; Tool.LASSO -> "Lasso: tap a region to fill it, or drag a loop (long-press the tool for modes)"; else -> t.label }) }
                 setOnLongClickListener { toolOptions(t); true }
             }
@@ -831,10 +847,7 @@ class MainActivity : AppCompatActivity() {
                 (c.background as GradientDrawable).setColor(if (on) GOLD else 0x22FFFFFF); c.getChildAt(0).invalidate()
             }
         }
-        iconSizeApplier = { sz ->
-            for (cell in icons.values) (cell.getChildAt(0).layoutParams as FrameLayout.LayoutParams).let { it.width = dp(sz); it.height = dp(sz) }
-            updateCells()
-        }
+        iconSizeApplier = { _ -> updateCells() }
         toolboxCellApplier = { updateCells() }
         updateCells()
         return ScrollView(this).apply { addView(grid) }

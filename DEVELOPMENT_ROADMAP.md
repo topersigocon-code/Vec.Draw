@@ -87,3 +87,12 @@ A feature is complete only when it has: (1) a documented user workflow, (2) inpu
 
 ## Update 09 status — completed in source
 Toolbox width and vertical density customization are implemented and persisted. Horizontal toolbox orientation remains a follow-up item pending layout/device validation so the existing dock and scroll behavior is not destabilized.
+
+
+## Update 10 — compact toolbox and install continuity
+- [x] Set the default toolbox width to 48 dp and add a 44–88 dp range.
+- [x] Make Compact spacing the default and reduce cell padding/margins.
+- [x] Scale toolbox icons to the available width while preserving global icon-size settings.
+- [x] Document that routine updates must use the signed Release APK, not the Debug APK.
+- [ ] Confirm the same permanent signing certificate is used by the installed app and every subsequent Release APK.
+- [ ] Verify a direct in-place update on the user's phone after CI produces the signed Release APK.

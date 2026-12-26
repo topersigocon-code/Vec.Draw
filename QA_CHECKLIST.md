@@ -79,3 +79,13 @@ Run these checks on a debug APK built from the same commit. Record device model,
 - [ ] Make the autosave file invalid in a test build; verify the app remains usable and retains the recovery file rather than deleting it.
 - [ ] Start a new empty single-page drawing; verify the previous autosave is cleared.
 - [ ] Confirm autosave remains entirely app-private and requires no storage permission.
+
+## Update 10 — compact Toolbox and signed update continuity
+- [ ] On upgrade from Update 09, confirm the factory-default Toolbox migrates to 48 dp / Compact without changing a deliberately customized width or spacing.
+- [ ] Set Toolbox width to 44 dp with the largest global tool icon preference; confirm icons scale to fit with no horizontal clipping.
+- [ ] Test 48 dp Compact, Standard, and Comfortable spacing; verify tool hit targets remain usable.
+- [ ] Change Toolbox width and icon size, close/reopen the app, and confirm preferences persist.
+- [ ] Confirm every existing tool still selects correctly and long-press still opens its tool options.
+- [ ] Run CI with all four signing secrets; confirm both Debug and signed Release artifacts are produced.
+- [ ] Install the signed Release APK, then install the next Release APK over it without uninstalling; confirm project files and settings remain.
+- [ ] Do not use the Debug APK as an update to a Release installation.
