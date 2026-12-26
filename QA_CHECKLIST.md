@@ -89,3 +89,13 @@ Run these checks on a debug APK built from the same commit. Record device model,
 - [ ] Run CI with all four signing secrets; confirm both Debug and signed Release artifacts are produced.
 - [ ] Install the signed Release APK, then install the next Release APK over it without uninstalling; confirm project files and settings remain.
 - [ ] Do not use the Debug APK as an update to a Release installation.
+
+
+## Update 11 — ultra-slim and vertically resizable Toolbox
+- [ ] Set Toolbox width to 20 dp; confirm icons fit without horizontal overflow and the panel remains usable.
+- [ ] Test intermediate widths and 88 dp maximum.
+- [ ] Drag the bottom grip downward and upward; confirm only Toolbox height changes.
+- [ ] Confirm the tool list scrolls when more tools exist than fit in the selected height.
+- [ ] Close/reopen the app and confirm Toolbox width, height, and position persist.
+- [ ] Confirm narrow-width header remains draggable and normal-width header controls return when widened.
+- [ ] Confirm all tools, long-press options, docking, and other panels remain functional.

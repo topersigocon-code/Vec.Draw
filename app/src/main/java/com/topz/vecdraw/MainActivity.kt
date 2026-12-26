@@ -178,7 +178,14 @@ class Dockable(ctx: Context, val title: String, val content: View, closable: Boo
     /** Narrow column panels drop the grip and minimise button (use the title menu instead) so the title and ▾ always fit. */
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
-        if (!collapsed) { val wide = w >= context.dp(110); grip.visibility = if (wide) View.VISIBLE else View.GONE; minBtn?.visibility = if (wide) View.VISIBLE else View.GONE }
+        if (!collapsed) {
+            val toolboxUltraSlim = title == "Toolbox" && w < context.dp(44)
+            val wide = w >= context.dp(110)
+            titleTv.visibility = if (toolboxUltraSlim) View.INVISIBLE else View.VISIBLE
+            flyBtn.visibility = if (toolboxUltraSlim) View.GONE else View.VISIBLE
+            grip.visibility = if (wide && !toolboxUltraSlim) View.VISIBLE else View.GONE
+            minBtn?.visibility = if (wide && !toolboxUltraSlim) View.VISIBLE else View.GONE
+        }
     }
 
     /** Collapse to the title bar only (the title stays visible and tapping it brings the panel back) or expand again. */
@@ -387,7 +394,7 @@ class MainActivity : AppCompatActivity() {
             }
             sp.edit().putBoolean("toolboxCompactV10", true).apply()
         }
-        toolboxWidthDp = sp.getInt("toolboxWidth", toolboxWidthDp).coerceIn(44, 88); toolboxDensity = sp.getInt("toolboxDensity", toolboxDensity).coerceIn(0, 2)
+        toolboxWidthDp = sp.getInt("toolboxWidth", toolboxWidthDp).coerceIn(20, 88); toolboxDensity = sp.getInt("toolboxDensity", toolboxDensity).coerceIn(0, 2)
         cv.applyTheme()
         st.fill = col("st_fill", st.fill); st.fill2 = col("st_fill2", null); st.stroke = col("st_stroke", st.stroke)
         st.strokeW = sp.getFloat("st_sw", st.strokeW); st.cap = sp.getInt("st_cap", 0).coerceIn(0, 2); st.join = sp.getInt("st_join", 0).coerceIn(0, 2)
@@ -748,9 +755,9 @@ class MainActivity : AppCompatActivity() {
         head("Panels")
         slider("Panel opacity", 30, 100, { (panelAlpha * 100).toInt() }, { panelAlpha = it / 100f }, "%")
         slider("Tool icon size", 24, 44, { iconDp }, { iconDp = it }, " dp")
-        slider("Toolbox width", 44, 88, { toolboxWidthDp }, { toolboxWidthDp = it }, " dp")
+        slider("Toolbox width", 20, 88, { toolboxWidthDp }, { toolboxWidthDp = it }, " dp")
         slider("Toolbox spacing (0 Compact, 1 Standard, 2 Comfortable)", 0, 2, { toolboxDensity }, { toolboxDensity = it }, "")
-        col.addView(TextView(this).apply { text = "Compact is the default. Toolbox icons automatically shrink when needed to fit the selected width."; textSize = 11f; setTextColor(0xAAFFFFFF.toInt()); setPadding(0, dp(3), 0, dp(6)) })
+        col.addView(TextView(this).apply { text = "Compact is the default. Width can go down to 20 dp; icons scale down to fit. Drag the Toolbox bottom grip to change its height."; textSize = 11f; setTextColor(0xAAFFFFFF.toInt()); setPadding(0, dp(3), 0, dp(6)) })
         slider("Palette columns", 3, 10, { paletteColumns }, { paletteColumns = it }, "")
         slider("Palette swatch size", 22, 52, { paletteSwatchDp }, { paletteSwatchDp = it }, " dp")
         head("Snapping")
@@ -812,13 +819,13 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Toolbox ----------
     private fun toolbox(): View {
-        val grid = GridLayout(this).apply { columnCount = 1; setPadding(dp(2), dp(2), dp(2), dp(2)) }
+        val grid = GridLayout(this).apply { columnCount = 1; setPadding(dp(1), dp(1), dp(1), dp(1)) }
         val icons = HashMap<Tool, FrameLayout>()
-        fun toolboxIconDp() = minOf(iconDp, (toolboxWidthDp - 18).coerceAtLeast(22))
+        fun toolboxIconDp() = minOf(iconDp, (toolboxWidthDp - 8).coerceAtLeast(10))
         fun updateCells() {
-            val gap = when (toolboxDensity) { 0 -> 1; 2 -> 3; else -> 2 }
-            val extra = when (toolboxDensity) { 0 -> 6; 2 -> 16; else -> 10 }
-            val cellWidth = (toolboxWidthDp - 6).coerceAtLeast(36)
+            val gap = when (toolboxDensity) { 0 -> 0; 2 -> 2; else -> 1 }
+            val extra = when (toolboxDensity) { 0 -> 3; 2 -> 12; else -> 7 }
+            val cellWidth = (toolboxWidthDp - 4).coerceAtLeast(14)
             val cellIcon = toolboxIconDp()
             for (cell in icons.values) {
                 cell.layoutParams = (cell.layoutParams as GridLayout.LayoutParams).apply {
@@ -833,8 +840,8 @@ class MainActivity : AppCompatActivity() {
         }
         for (t in Tool.values()) {
             val cell = FrameLayout(this).apply {
-                layoutParams = GridLayout.LayoutParams().apply { width = dp((toolboxWidthDp - 6).coerceAtLeast(36)); height = dp(toolboxIconDp() + 6); setMargins(dp(1), dp(1), dp(1), dp(1)) }
-                background = GradientDrawable().apply { setColor(0x22FFFFFF); cornerRadius = dp(8).toFloat() }
+                layoutParams = GridLayout.LayoutParams().apply { width = dp((toolboxWidthDp - 4).coerceAtLeast(14)); height = dp(toolboxIconDp() + 3); setMargins(0, 0, 0, 0) }
+                background = GradientDrawable().apply { setColor(0x22FFFFFF); cornerRadius = dp(5).toFloat() }
                 addView(IconView(context, t.icon), FrameLayout.LayoutParams(dp(toolboxIconDp()), dp(toolboxIconDp()), Gravity.CENTER))
                 setOnClickListener { cv.tool = t; toast(when (t) { Tool.MESH -> "Mesh: drag points; select a point, then drag its handles to curve edges; tap a colour to paint"; Tool.LASSO -> "Lasso: tap a region to fill it, or drag a loop (long-press the tool for modes)"; else -> t.label }) }
                 setOnLongClickListener { toolOptions(t); true }
@@ -850,7 +857,38 @@ class MainActivity : AppCompatActivity() {
         iconSizeApplier = { _ -> updateCells() }
         toolboxCellApplier = { updateCells() }
         updateCells()
-        return ScrollView(this).apply { addView(grid) }
+
+        // The bottom grip resizes only the Toolbox height; its chosen panel size is saved by saveUi().
+        val scroller = ScrollView(this).apply { isFillViewport = false; addView(grid) }
+        return FrameLayout(this).apply {
+            addView(scroller, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply { bottomMargin = dp(20) })
+            val resizeBar = TextView(this@MainActivity).apply {
+                text = "━━━  ⤓"; gravity = Gravity.CENTER; textSize = 10f; setTextColor(GOLD)
+                setBackgroundColor(0x33222222)
+                contentDescription = "Drag down to make the Toolbox taller"
+            }
+            addView(resizeBar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(20), Gravity.BOTTOM))
+            var startY = 0f; var startH = 0
+            resizeBar.setOnTouchListener { _, event ->
+                val panel = panels["Toolbox"]
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { startY = event.rawY; startH = panel?.height ?: height; true }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (panel != null && root.height > 0) {
+                            val available = (root.height - panel.y).toInt().coerceAtLeast(dp(120))
+                            val newHeight = (startH + event.rawY - startY).toInt().coerceIn(dp(120), available)
+                            setSize("Toolbox", toolboxW(), newHeight)
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        panel?.let { it.dock(); bump(it, panels.values); reflow() }
+                        saveUi(); true
+                    }
+                    else -> true
+                }
+            }
+        }
     }
 
     private fun toolOptions(t: Tool) {

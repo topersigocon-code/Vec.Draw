@@ -96,3 +96,13 @@ Toolbox width and vertical density customization are implemented and persisted. 
 - [x] Document that routine updates must use the signed Release APK, not the Debug APK.
 - [ ] Confirm the same permanent signing certificate is used by the installed app and every subsequent Release APK.
 - [ ] Verify a direct in-place update on the user's phone after CI produces the signed Release APK.
+
+
+## Update 11 — ultra-slim and vertically resizable Toolbox
+- [x] Lower Toolbox minimum width to 20 dp while retaining the 88 dp maximum.
+- [x] Scale tool icons and reduce cell padding/margins for very narrow widths.
+- [x] Add a bottom drag grip to resize Toolbox height vertically.
+- [x] Persist the resized Toolbox panel height with the existing panel layout.
+- [ ] Verify 20 dp, intermediate, and maximum widths on the phone.
+- [ ] Verify bottom-edge dragging, scrolling, docking, and panel restoration on the phone.
+- [ ] Run GitHub Actions build and test all existing tool interactions.

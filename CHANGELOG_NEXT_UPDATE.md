@@ -64,3 +64,17 @@ Verification: source-level assertions and archive integrity checks performed. A 
 - Bumped app version to 0.3.3 / versionCode 6.
 
 Verification: source-level checks and ZIP integrity checks performed. Android Gradle compilation and signed APK fingerprint verification must be completed by GitHub Actions.
+
+
+## Vec.Draw 0.3.4 — Update 11: ultra-slim and vertically resizable Toolbox
+
+- Reduced the minimum adjustable Toolbox width from 44 dp to 20 dp; maximum remains 88 dp.
+- Tool icons scale down to a 10 dp minimum when the Toolbox is set to its narrowest width.
+- Reduced cell margins and compact-mode spacing to make the ultra-slim setting practical.
+- Added a dedicated bottom drag grip to increase or decrease Toolbox height independently of its width.
+- Saved Toolbox height through the existing panel-layout persistence mechanism.
+- Hid header controls that cannot fit at ultra-slim widths while retaining the header drag area.
+- Preserved all tool actions, long-press options, active-tool highlighting, docking, and scrolling.
+- Bumped app version to 0.3.4 / versionCode 7.
+
+Verification: source-level checks and ZIP integrity checks performed. Android Gradle compilation and on-device drag/resize testing remain pending GitHub Actions and phone verification.
