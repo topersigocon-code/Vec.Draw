@@ -78,3 +78,4 @@ Verification: source-level checks and ZIP integrity checks performed. Android Gr
 - Bumped app version to 0.3.4 / versionCode 7.
 
 Verification: source-level checks and ZIP integrity checks performed. Android Gradle compilation and on-device drag/resize testing remain pending GitHub Actions and phone verification.
+\n## 0.3.5 — Update 12\n- Palette panel width 20–88 dp (48 dp default).\n- Added bottom drag handle for vertical Palette height resizing.\n- Preserved horizontal swatch scrolling and existing palette actions.\n

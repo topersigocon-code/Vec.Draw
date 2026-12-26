@@ -136,6 +136,7 @@ class Dockable(ctx: Context, val title: String, val content: View, closable: Boo
     private val minBtn: TextView? = if (closable) TextView(ctx).apply { text = "—"; setTextColor(Color.WHITE); textSize = 14f; setPadding(ctx.dp(8), 0, ctx.dp(4), 0) } else null
     private var lent = false; private var lentLp: ViewGroup.LayoutParams? = null; private var lentVert = false
     private var lentHidden = false
+    private var paletteResizeBar: View? = null
 
     init {
         orientation = VERTICAL; background = bg
@@ -143,6 +144,33 @@ class Dockable(ctx: Context, val title: String, val content: View, closable: Boo
         head.addView(titleTv, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         head.addView(flyBtn); head.addView(grip); minBtn?.let { head.addView(it) }
         addView(head); addView(content)
+        if (title == "Palette") {
+            val resizeBar = TextView(ctx).apply {
+                text = "━━━  ⤓"; gravity = Gravity.CENTER; textSize = 10f; setTextColor(GOLD)
+                setBackgroundColor(0x33222222)
+                contentDescription = "Drag down to make the Palette taller"
+            }
+            paletteResizeBar = resizeBar
+            addView(resizeBar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(20)))
+            var startY = 0f; var startH = 0
+            resizeBar.setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { startY = event.rawY; startH = height; bringToFront(); true }
+                    MotionEvent.ACTION_MOVE -> {
+                        val parentView = parent as? View
+                        if (parentView != null && parentView.height > 0) {
+                            val available = (parentView.height - y).toInt().coerceAtLeast(ctx.dp(120))
+                            val newHeight = (startH + event.rawY - startY).toInt().coerceIn(ctx.dp(120), available)
+                            (layoutParams as? FrameLayout.LayoutParams)?.let { lp -> lp.height = newHeight; layoutParams = lp }
+                            fit(width, newHeight)
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { onResized(this@Dockable); true }
+                    else -> true
+                }
+            }
+        }
         flyBtn.setOnClickListener { onFlyout(this@Dockable, it) }
         minBtn?.setOnClickListener { onMinimize(this@Dockable) }
         var dX = 0f; var dY = 0f; var downX = 0f; var downY = 0f
@@ -179,7 +207,7 @@ class Dockable(ctx: Context, val title: String, val content: View, closable: Boo
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
         if (!collapsed) {
-            val toolboxUltraSlim = title == "Toolbox" && w < context.dp(44)
+            val toolboxUltraSlim = (title == "Toolbox" || title == "Palette") && w < context.dp(44)
             val wide = w >= context.dp(110)
             titleTv.visibility = if (toolboxUltraSlim) View.INVISIBLE else View.VISIBLE
             flyBtn.visibility = if (toolboxUltraSlim) View.GONE else View.VISIBLE
@@ -191,6 +219,7 @@ class Dockable(ctx: Context, val title: String, val content: View, closable: Boo
     /** Collapse to the title bar only (the title stays visible and tapping it brings the panel back) or expand again. */
     fun collapseTo(c: Boolean) {
         collapsed = c; content.visibility = if (c) View.GONE else View.VISIBLE
+        paletteResizeBar?.visibility = if (c) View.GONE else View.VISIBLE
         titleTv.text = (if (c) "▸  " else "⠿  ") + title
         flyBtn.visibility = if (c) View.GONE else View.VISIBLE
         if (c) { grip.visibility = View.GONE; minBtn?.visibility = View.GONE }
@@ -238,7 +267,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingWrite: ((OutputStream) -> Unit)? = null
     private var palMode = 0
     private var panelAlpha = 0.93f; private var iconDp = 30; private var appliedIcon = 0
-    private var paletteColumns = 6; private var paletteSwatchDp = 36
+    private var paletteColumns = 6; private var paletteSwatchDp = 36; private var paletteWidthDp = 48
     private var toolboxWidthDp = 48; private var toolboxDensity = 0
     private var iconSizeApplier: (Int) -> Unit = {}
     private var toolboxCellApplier: () -> Unit = {}
@@ -356,7 +385,7 @@ class MainActivity : AppCompatActivity() {
             .putInt("palMode", palMode).putString("tool", cv.tool.name)
             .putInt("bg", cv.bgColor).putInt("gridc", cv.gridColor).putInt("gridA", cv.gridAlpha).putInt("guidec", cv.guideColor).putInt("selc", cv.selColor)
             .putFloat("snapR", cv.snapRadius).putBoolean("snapN", cv.snapNodes).putBoolean("snapC", cv.snapCenters).putBoolean("snapE", cv.snapEdges)
-            .putBoolean("fullMode", fullMode).putBoolean("leftH", leftHanded).putBoolean("pressure", cv.pressureStroke).putInt("lassoMode", cv.lassoMode).putBoolean("rulers", cv.showRulers).putBoolean("tapG", cv.tapGestures).putFloat("hScale", cv.handleScale).putFloat("fhEps", cv.freehandEps).putInt("undoN", cv.undoLimit).putFloat("pAlpha", panelAlpha).putInt("iconDp", iconDp).putInt("palCols", paletteColumns).putInt("palSwatch", paletteSwatchDp).putInt("toolboxWidth", toolboxWidthDp).putInt("toolboxDensity", toolboxDensity).putBoolean("toolboxCompactV10", true)
+            .putBoolean("fullMode", fullMode).putBoolean("leftH", leftHanded).putBoolean("pressure", cv.pressureStroke).putInt("lassoMode", cv.lassoMode).putBoolean("rulers", cv.showRulers).putBoolean("tapG", cv.tapGestures).putFloat("hScale", cv.handleScale).putFloat("fhEps", cv.freehandEps).putInt("undoN", cv.undoLimit).putFloat("pAlpha", panelAlpha).putInt("iconDp", iconDp).putInt("palCols", paletteColumns).putInt("palSwatch", paletteSwatchDp).putInt("paletteWidth", paletteWidthDp).putInt("toolboxWidth", toolboxWidthDp).putInt("toolboxDensity", toolboxDensity).putBoolean("toolboxCompactV10", true)
             .putString("st_fill", colStr(st.fill)).putString("st_fill2", colStr(st.fill2)).putString("st_stroke", colStr(st.stroke))
             .putFloat("st_sw", st.strokeW).putInt("st_cap", st.cap).putInt("st_join", st.join).putInt("st_dash", st.dash)
             .putBoolean("st_arrow", st.arrow).putFloat("st_alpha", st.alpha).putBoolean("st_shadow", st.shadow)
@@ -395,6 +424,10 @@ class MainActivity : AppCompatActivity() {
             sp.edit().putBoolean("toolboxCompactV10", true).apply()
         }
         toolboxWidthDp = sp.getInt("toolboxWidth", toolboxWidthDp).coerceIn(20, 88); toolboxDensity = sp.getInt("toolboxDensity", toolboxDensity).coerceIn(0, 2)
+        if (!sp.getBoolean("paletteCompactV12", false)) {
+            paletteWidthDp = 48
+            sp.edit().putInt("paletteWidth", 48).putInt("p_Palette_w", dp(48)).putBoolean("paletteCompactV12", true).apply()
+        } else paletteWidthDp = sp.getInt("paletteWidth", paletteWidthDp).coerceIn(20, 88)
         cv.applyTheme()
         st.fill = col("st_fill", st.fill); st.fill2 = col("st_fill2", null); st.stroke = col("st_stroke", st.stroke)
         st.strokeW = sp.getFloat("st_sw", st.strokeW); st.cap = sp.getInt("st_cap", 0).coerceIn(0, 2); st.join = sp.getInt("st_join", 0).coerceIn(0, 2)
@@ -409,7 +442,7 @@ class MainActivity : AppCompatActivity() {
         val d = Dockable(this, name, content, closable)
         d.onDropped = { onDropped(it) }; d.onHeaderTap = { if (it.collapsed) expand(it) else panelMenuFor(it) }
         d.onFlyout = { p, v -> showFlyout(p, v) }; d.onMinimize = { collapse(it) }
-        d.onResized = { p -> p.dock(); bump(p, panels.values); reflow() }
+        d.onResized = { p -> p.dock(); bump(p, panels.values); reflow(); saveUi() }
         panels[name] = d
         root.addView(d, FrameLayout.LayoutParams(-2, -2))
     }
@@ -424,10 +457,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toolboxW() = dp(toolboxWidthDp)
+    private fun paletteW() = dp(paletteWidthDp)
 
     private fun defSize(n: String, w: Int, h: Int): Pair<Int, Int> = when (n) {
         "Properties", "Status" -> w to ViewGroup.LayoutParams.WRAP_CONTENT
-        "Palette" -> dp(60) to (h * 0.7f).toInt()
+        "Palette" -> paletteW() to (h * 0.7f).toInt()
         "Toolbox" -> toolboxW() to (h * 0.55f).toInt()
         "Objects" -> dp(230) to (h * 0.5f).toInt()
         else -> ViewGroup.LayoutParams.WRAP_CONTENT to ViewGroup.LayoutParams.WRAP_CONTENT
@@ -712,13 +746,18 @@ class MainActivity : AppCompatActivity() {
         if (iconDp != appliedIcon) { appliedIcon = iconDp; iconSizeApplier(iconDp) }
         toolboxCellApplier()
         setSize("Toolbox", toolboxW(), panels["Toolbox"]?.layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT)
-        root.postDelayed({ panels["Toolbox"]?.let { bump(it, panels.values) }; reflow() }, 100)
+        setSize("Palette", paletteW(), panels["Palette"]?.layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT)
+        root.postDelayed({
+            panels["Toolbox"]?.let { bump(it, panels.values) }
+            panels["Palette"]?.let { bump(it, panels.values) }
+            reflow(); saveUi()
+        }, 100)
     }
 
     private fun resetSettings() {
         cv.bgColor = 0xFF1B1D21.toInt(); cv.gridColor = Color.BLACK; cv.gridAlpha = 15; cv.guideColor = 0xFF00BCD4.toInt(); cv.selColor = GOLD
         cv.snapRadius = 10f; cv.snapNodes = true; cv.snapCenters = false; cv.snapEdges = false; cv.freehandEps = 2f; cv.undoLimit = 60; cv.handleScale = 1f; cv.showRulers = true; cv.tapGestures = true; cv.pressureStroke = true
-        panelAlpha = 0.93f; iconDp = 30; paletteColumns = 6; paletteSwatchDp = 36; toolboxWidthDp = 48; toolboxDensity = 0; applySettings()
+        panelAlpha = 0.93f; iconDp = 30; paletteColumns = 6; paletteSwatchDp = 36; paletteWidthDp = 48; toolboxWidthDp = 48; toolboxDensity = 0; applySettings()
     }
 
     private fun settingsDialog() {
@@ -758,6 +797,8 @@ class MainActivity : AppCompatActivity() {
         slider("Toolbox width", 20, 88, { toolboxWidthDp }, { toolboxWidthDp = it }, " dp")
         slider("Toolbox spacing (0 Compact, 1 Standard, 2 Comfortable)", 0, 2, { toolboxDensity }, { toolboxDensity = it }, "")
         col.addView(TextView(this).apply { text = "Compact is the default. Width can go down to 20 dp; icons scale down to fit. Drag the Toolbox bottom grip to change its height."; textSize = 11f; setTextColor(0xAAFFFFFF.toInt()); setPadding(0, dp(3), 0, dp(6)) })
+        slider("Palette panel width", 20, 88, { paletteWidthDp }, { paletteWidthDp = it }, " dp")
+        col.addView(TextView(this).apply { text = "The Palette can be narrowed to 20 dp. Drag its bottom grip to make the panel taller or shorter."; textSize = 11f; setTextColor(0xAAFFFFFF.toInt()); setPadding(0, dp(3), 0, dp(6)) })
         slider("Palette columns", 3, 10, { paletteColumns }, { paletteColumns = it }, "")
         slider("Palette swatch size", 22, 52, { paletteSwatchDp }, { paletteSwatchDp = it }, " dp")
         head("Snapping")

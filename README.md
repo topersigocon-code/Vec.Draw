@@ -63,3 +63,4 @@ Palette column count and swatch size are adjustable in Settings and persist acro
 
 ### Toolbox customization (Update 09)
 Settings → Panels provides adjustable toolbox width (20–88 dp), three vertical spacing presets (Compact, Standard, Comfortable), and independent tool icon sizing. Update 10 makes Compact (48 dp) the default; Update 11 allows widths down to 20 dp, scales icons to fit, and adds a bottom drag grip to resize Toolbox height. Width, spacing, and panel height are restored automatically. Existing tool selection and long-press options remain available.
+\n\n## Update 12 — Palette panel compactness\n- Palette panel width is configurable from 20–88 dp, with a 48 dp default.\n- Drag the Palette bottom handle vertically to resize its height.\n- Palette swatches remain horizontally scrollable in narrow layouts.\n- Width, height, and panel position are persisted.\n

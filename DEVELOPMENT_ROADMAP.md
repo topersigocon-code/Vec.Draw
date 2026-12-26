@@ -106,3 +106,4 @@ Toolbox width and vertical density customization are implemented and persisted. 
 - [ ] Verify 20 dp, intermediate, and maximum widths on the phone.
 - [ ] Verify bottom-edge dragging, scrolling, docking, and panel restoration on the phone.
 - [ ] Run GitHub Actions build and test all existing tool interactions.
+\n## Completed in Update 12\n- Compact Palette panel with 20 dp minimum width and configurable width.\n- Vertical height resizing via bottom drag handle.\n- Persisted Palette panel dimensions and position.\n
