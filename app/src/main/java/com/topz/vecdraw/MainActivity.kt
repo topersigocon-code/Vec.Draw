@@ -481,7 +481,8 @@ class MainActivity : AppCompatActivity() {
             for ((n, p) in panels) {
                 (p.content as? AdaptiveScroll)?.setVertical(sp.getBoolean("p_${n}_vert", false))
                 val d = defSize(n, w, h)
-                var sw = sp.getInt("p_${n}_w", d.first); var sh = sp.getInt("p_${n}_h", d.second)
+                var sw = if (n == "Palette") paletteW() else sp.getInt("p_${n}_w", d.first)
+                var sh = sp.getInt("p_${n}_h", d.second)
                 if ((n == "Toolbox" || n == "Objects") && (sw <= 0 || sh <= 0)) { sw = d.first; sh = d.second }
                 setSize(n, sw, sh)
                 p.visibility = View.VISIBLE
@@ -1452,7 +1453,7 @@ class MainActivity : AppCompatActivity() {
                 val name = getItem(position)
                 tv.text = "$name\n${sample.text}"
                 tv.typeface = Fonts.typeface(name, false, false)
-                tv
+                return tv
             }
             fun filter(query: String) { shown = names.filter { it.contains(query, true) }; notifyDataSetChanged() }
         }

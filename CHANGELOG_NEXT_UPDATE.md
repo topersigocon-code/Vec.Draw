@@ -82,3 +82,8 @@ Verification: source-level checks and ZIP integrity checks performed. Android Gr
 
 ## Update 13 delivered
 Multi-archive font ZIP import, live text font preview, searchable Font Browser, and responsive narrow Palette controls. See `updates/update-13.txt`.
+
+
+## Update 13.1 build correction
+- Fixed missing explicit return in Font Browser adapter `getView()` (Kotlin compile error).
+- Palette panel restore now honors the persisted `paletteWidthDp` setting rather than stale panel geometry.
