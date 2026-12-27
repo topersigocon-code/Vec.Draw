@@ -79,3 +79,6 @@ Verification: source-level checks and ZIP integrity checks performed. Android Gr
 
 Verification: source-level checks and ZIP integrity checks performed. Android Gradle compilation and on-device drag/resize testing remain pending GitHub Actions and phone verification.
 \n## 0.3.5 — Update 12\n- Palette panel width 20–88 dp (48 dp default).\n- Added bottom drag handle for vertical Palette height resizing.\n- Preserved horizontal swatch scrolling and existing palette actions.\n
+
+## Update 13 delivered
+Multi-archive font ZIP import, live text font preview, searchable Font Browser, and responsive narrow Palette controls. See `updates/update-13.txt`.

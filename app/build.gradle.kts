@@ -18,8 +18,8 @@ android {
         applicationId = "com.topz.vecdraw"
         minSdk = 29
         targetSdk = 34
-        versionCode = 8
-        versionName = "0.3.5"
+        versionCode = 9
+        versionName = "0.3.6"
     }
     if (hasReleaseSigning) {
         signingConfigs {

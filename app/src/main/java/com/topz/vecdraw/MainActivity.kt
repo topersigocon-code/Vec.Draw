@@ -1,6 +1,7 @@
 package com.topz.vecdraw
 
 import android.app.Activity
+import android.app.ProgressDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.*
@@ -283,7 +284,10 @@ class MainActivity : AppCompatActivity() {
     private var maskArgs = floatArrayOf(1f, 0f, 10f)
     private val openSvg = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) loadSvg(uri) }
     private val openFont = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) loadFont(uri) }
-    private val openFontZip = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) loadFontZip(uri) }
+    private val openFontZip = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.size > 20) toast("A maximum of 20 ZIP archives can be imported per batch; processing the first 20.")
+        if (uris.isNotEmpty()) loadFontZips(uris.take(20))
+    }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
     private fun write(name: String, mime: String, w: (OutputStream) -> Unit) { pendingWrite = w; createDoc.launch(name to mime) }
@@ -745,6 +749,7 @@ class MainActivity : AppCompatActivity() {
         cv.applyTheme(); panels.values.forEach { it.setPanelAlpha(panelAlpha) }
         if (iconDp != appliedIcon) { appliedIcon = iconDp; iconSizeApplier(iconDp) }
         toolboxCellApplier()
+        refreshers.forEach { it() }
         setSize("Toolbox", toolboxW(), panels["Toolbox"]?.layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT)
         setSize("Palette", paletteW(), panels["Palette"]?.layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT)
         root.postDelayed({
@@ -798,7 +803,7 @@ class MainActivity : AppCompatActivity() {
         slider("Toolbox spacing (0 Compact, 1 Standard, 2 Comfortable)", 0, 2, { toolboxDensity }, { toolboxDensity = it }, "")
         col.addView(TextView(this).apply { text = "Compact is the default. Width can go down to 20 dp; icons scale down to fit. Drag the Toolbox bottom grip to change its height."; textSize = 11f; setTextColor(0xAAFFFFFF.toInt()); setPadding(0, dp(3), 0, dp(6)) })
         slider("Palette panel width", 20, 88, { paletteWidthDp }, { paletteWidthDp = it }, " dp")
-        col.addView(TextView(this).apply { text = "The Palette can be narrowed to 20 dp. Drag its bottom grip to make the panel taller or shorter."; textSize = 11f; setTextColor(0xAAFFFFFF.toInt()); setPadding(0, dp(3), 0, dp(6)) })
+        col.addView(TextView(this).apply { text = "The Palette can be narrowed to 20 dp. Its swatches and controls adapt to the available width; drag the bottom grip to change panel height."; textSize = 11f; setTextColor(0xAAFFFFFF.toInt()); setPadding(0, dp(3), 0, dp(6)) })
         slider("Palette columns", 3, 10, { paletteColumns }, { paletteColumns = it }, "")
         slider("Palette swatch size", 22, 52, { paletteSwatchDp }, { paletteSwatchDp = it }, " dp")
         head("Snapping")
@@ -1078,15 +1083,43 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun palette(): View {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(4), dp(2), dp(4), dp(2)) }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(2), dp(2), dp(2), dp(2)) }
         fun rebuild() {
             row.removeAllViews()
-            row.addView(chip(arrayOf("RGB", "CMYK", "HSV", "Custom")[palMode]) { palMode = (palMode + 1) % 4; rebuild() })
-            row.addView(chip("＋") { val sp = getSharedPreferences("vd", MODE_PRIVATE); val cur = obj().fill ?: Color.WHITE
-                sp.edit().putString("custom", (sp.getString("custom", "")!!.split(",").filter { it.isNotEmpty() } + cur.toString()).joinToString(",")).apply(); palMode = 3; rebuild() })
-            for (c in paletteColors(palMode)) row.addView(swatch { cv.setFill(c) }.also { v -> setSwatch(v, c); v.setOnLongClickListener { cv.setStroke(c); true } })
+            val ultraSlim = paletteWidthDp < 38
+            val controlWidth = (paletteWidthDp - 8).coerceAtLeast(12)
+            val mode = TextView(this).apply {
+                text = if (ultraSlim) arrayOf("R", "C", "H", "M")[palMode] else arrayOf("RGB", "CMYK", "HSV", "Custom")[palMode]
+                setTextColor(Color.WHITE); textSize = if (ultraSlim) 9f else 11f; gravity = Gravity.CENTER
+                setPadding(dp(2), dp(4), dp(2), dp(4)); minWidth = 0
+                background = GradientDrawable().apply { setColor(0x33FFFFFF); cornerRadius = dp(5).toFloat() }
+                layoutParams = LinearLayout.LayoutParams(if (ultraSlim) dp(controlWidth) else ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) }
+                setOnClickListener { palMode = (palMode + 1) % 4; rebuild() }
+            }
+            row.addView(mode)
+            val add = TextView(this).apply {
+                text = "+"; setTextColor(GOLD); textSize = 15f; gravity = Gravity.CENTER; minWidth = 0
+                setPadding(dp(2), dp(2), dp(2), dp(2))
+                layoutParams = LinearLayout.LayoutParams(if (ultraSlim) dp(controlWidth) else dp(30), dp(30)).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) }
+                setOnClickListener { val sp = getSharedPreferences("vd", MODE_PRIVATE); val cur = obj().fill ?: Color.WHITE
+                    sp.edit().putString("custom", (sp.getString("custom", "")!!.split(",").filter { it.isNotEmpty() } + cur.toString()).joinToString(",")).apply(); palMode = 3; rebuild() }
+            }
+            row.addView(add)
+            val swatchSize = minOf(paletteSwatchDp, (paletteWidthDp - 6).coerceAtLeast(12))
+            for (c in paletteColors(palMode)) {
+                val v = View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(swatchSize), dp(swatchSize)).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) }
+                    setOnClickListener { cv.setFill(c) }
+                    setOnLongClickListener { cv.setStroke(c); true }
+                }
+                setSwatch(v, c); row.addView(v)
+            }
         }
-        rebuild(); return hscroll(row)
+        rebuild()
+        val adaptive = hscroll(row) as AdaptiveScroll
+        adaptive.setVertical(true)
+        refreshers.add { rebuild() }
+        return adaptive
     }
 
     // ---------- Object manager (layers + objects) ----------
@@ -1312,7 +1345,7 @@ class MainActivity : AppCompatActivity() {
         "Undo" to { cv.undo() }, "Redo" to { cv.redo() }, "Copy" to { cv.copySel() }, "Cut" to { cv.cutSel() }, "Paste" to { cv.paste(false) }, "Paste in place" to { cv.paste(true) }, "Styles…" to { stylesMenu() }, "Symbols…" to { symbolsMenu() },
         "Convert text to curves" to { if (!cv.textToCurves()) toast("Select a text first (text on a path can't be converted)") },
         "Import font (.ttf / .otf)…" to { openFont.launch(arrayOf("*/*")) },
-        "Import font collection (.zip)…" to { openFontZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")) },
+        "Import font collections (select multiple ZIPs)…" to { openFontZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")) },
         "Select all" to { cv.selectAll() }, "Duplicate" to { cv.duplicate() }, "Delete" to { cv.deleteSel() },
         "Edit text…" to { cv.sel.firstOrNull { it.kind == Kind.TEXT }?.let { textDialog(it, false) } },
         "Fit text to selected path" to { cv.attachTextToPath() }, "Detach text from path" to { cv.detachText() }))
@@ -1361,6 +1394,34 @@ class MainActivity : AppCompatActivity() {
         val fontNames = Fonts.all()
         val fontSp = Spinner(this).apply { adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, fontNames); setSelection(max(0, fontNames.indexOf(o.font.ifEmpty { "sans" }))) }
         col.addView(label("Font")); col.addView(fontSp)
+        val samplePreview = TextView(this).apply {
+            text = o.text.ifBlank { "The quick brown fox 123" }; textSize = 20f; setTextColor(o.fill ?: Color.WHITE)
+            setPadding(dp(8), dp(10), dp(8), dp(10)); background = GradientDrawable().apply { setColor(0x22222222); cornerRadius = dp(6).toFloat() }
+            typeface = Fonts.typeface(fontNames[fontSp.selectedItemPosition.coerceIn(0, fontNames.lastIndex)], o.bold, o.italic)
+        }
+        col.addView(label("Live preview")); col.addView(samplePreview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        fun updateFontPreview() {
+            val selected = fontNames[fontSp.selectedItemPosition.coerceIn(0, fontNames.lastIndex)]
+            samplePreview.typeface = Fonts.typeface(selected, bold.isChecked, ital.isChecked)
+            samplePreview.text = et.text.toString().ifBlank { "The quick brown fox 123" }
+            samplePreview.invalidate()
+        }
+        fontSp.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) { updateFontPreview() }
+        }
+        et.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { samplePreview.text = s?.toString().orEmpty().ifBlank { "The quick brown fox 123" } }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        bold.setOnCheckedChangeListener { _, _ -> updateFontPreview() }; ital.setOnCheckedChangeListener { _, _ -> updateFontPreview() }
+        col.addView(Button(this).apply { text = "Browse & preview all fonts"; setOnClickListener {
+            fontBrowser(fontNames[fontSp.selectedItemPosition.coerceIn(0, fontNames.lastIndex)], et.text.toString()) { chosen ->
+                val latest = Fonts.all(); val index = latest.indexOf(chosen)
+                if (index >= 0) { fontSp.adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, latest); fontSp.setSelection(index); updateFontPreview() }
+            }
+        } })
         val rotF = field(200).also { it.setText(fmt(o.tRot)); col.addView(label("Rotation (°)")); col.addView(it) }
         AlertDialog.Builder(this, R.style.AppDialog).setTitle(if (isNew) "New text" else "Edit text").setView(ScrollView(this).apply { addView(col) })
             .setPositiveButton("OK") { _, _ ->
@@ -1370,6 +1431,47 @@ class MainActivity : AppCompatActivity() {
                 o.font = fontNames[fontSp.selectedItemPosition.coerceIn(0, fontNames.lastIndex)]; o.tRot = f(rotF.text, 0f)
                 cv.commitText(o, isNew)
             }.setNegativeButton("Cancel", null).show()
+    }
+
+    /** Searchable font browser. Every row renders the user's sample text in its actual Typeface. */
+    private fun fontBrowser(current: String, initialSample: String, onSelect: (String) -> Unit) {
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        val search = EditText(this).apply { hint = "Search fonts"; setSingleLine(true); textSize = 13f }
+        val sample = EditText(this).apply { setText(initialSample.ifBlank { "The quick brown fox 123" }); hint = "Preview text"; setSingleLine(true); textSize = 14f }
+        val list = ListView(this).apply { dividerHeight = dp(1) }
+        panel.addView(search); panel.addView(label("Sample text")); panel.addView(sample)
+        panel.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(340)))
+        val names = Fonts.all()
+        val adapter = object : android.widget.BaseAdapter() {
+            var shown = names.toList()
+            override fun getCount() = shown.size
+            override fun getItem(position: Int) = shown[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+                val tv = (convertView as? TextView) ?: TextView(this@MainActivity).apply { setPadding(dp(10), dp(9), dp(10), dp(9)); textSize = 17f; setTextColor(Color.WHITE) }
+                val name = getItem(position)
+                tv.text = "$name\n${sample.text}"
+                tv.typeface = Fonts.typeface(name, false, false)
+                tv
+            }
+            fun filter(query: String) { shown = names.filter { it.contains(query, true) }; notifyDataSetChanged() }
+        }
+        list.adapter = adapter
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { adapter.filter(s?.toString().orEmpty()) }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        sample.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { adapter.notifyDataSetChanged() }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        val dialog = AlertDialog.Builder(this, R.style.AppDialog).setTitle("Font Browser")
+            .setView(panel).setNegativeButton("Close", null).create()
+        list.setOnItemClickListener { _, _, position, _ -> onSelect(adapter.getItem(position)); dialog.dismiss() }
+        dialog.setOnShowListener { val idx = adapter.shown.indexOf(current); if (idx >= 0) list.setSelection(idx) }
+        dialog.show()
     }
 
     // ---------- themed popup tree + full-canvas layout ----------
@@ -1874,13 +1976,28 @@ class MainActivity : AppCompatActivity() {
         toast(if (n != null) "Font added: $n (choose it when editing text)" else "Could not load that font file")
     }
 
-    private fun loadFontZip(uri: Uri) {
-        val (names, skipped) = Fonts.importZip(contentResolver, uri)
-        val message = when {
-            names.isNotEmpty() -> "Imported ${names.size} font(s)" + if (skipped > 0) "; skipped $skipped unsupported/invalid file(s)" else ""
-            else -> "No valid TTF/OTF fonts found in ZIP"
-        }
-        toast(message)
+    private fun loadFontZips(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val progress = ProgressDialog.show(this, "Importing fonts", "Preparing ${uris.size} ZIP file(s)…", true, false)
+        Thread {
+            var imported = 0
+            var skipped = 0
+            var failedArchives = 0
+            uris.forEachIndexed { index, uri ->
+                runOnUiThread { progress.setMessage("Importing ZIP ${index + 1} of ${uris.size}…") }
+                try {
+                    val (names, ignored) = Fonts.importZip(contentResolver, uri)
+                    imported += names.size; skipped += ignored
+                    if (names.isEmpty()) failedArchives++
+                } catch (_: Exception) { failedArchives++; skipped++ }
+            }
+            runOnUiThread {
+                progress.dismiss()
+                val message = "${uris.size} ZIP(s): imported $imported font(s), skipped $skipped file(s)" +
+                    if (failedArchives > 0) "; $failedArchives archive(s) had no valid fonts" else ""
+                toast(message)
+            }
+        }.start()
     }
 
     // ---------- Storage (SAF) ----------

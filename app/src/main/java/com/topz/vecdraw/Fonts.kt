@@ -17,7 +17,7 @@ object Fonts {
     fun init(filesDir: File) { dir = File(filesDir, "fonts").also { it.mkdirs() } }
 
     /** Names offered in the text dialog. */
-    fun all(): List<String> = BUILTIN + (dir?.listFiles()?.filter { it.isFile && (it.extension.equals("ttf", true) || it.extension.equals("otf", true)) }?.map { it.name }?.sorted() ?: emptyList())
+    @Synchronized fun all(): List<String> = BUILTIN + (dir?.listFiles()?.filter { it.isFile && (it.extension.equals("ttf", true) || it.extension.equals("otf", true)) }?.map { it.name }?.sorted() ?: emptyList())
 
     private fun base(name: String): Typeface = cache.getOrPut(name) {
         when (name) {
@@ -30,7 +30,7 @@ object Fonts {
         }
     }
 
-    fun typeface(name: String, bold: Boolean, italic: Boolean): Typeface {
+    @Synchronized fun typeface(name: String, bold: Boolean, italic: Boolean): Typeface {
         val style = when { bold && italic -> Typeface.BOLD_ITALIC; bold -> Typeface.BOLD; italic -> Typeface.ITALIC; else -> Typeface.NORMAL }
         return Typeface.create(base(name), style)
     }
@@ -62,7 +62,7 @@ object Fonts {
     }
 
     /** Copy and validate a picked TTF/OTF file into app-private storage. */
-    fun import(cr: ContentResolver, uri: Uri, displayName: String?): String? {
+    @Synchronized fun import(cr: ContentResolver, uri: Uri, displayName: String?): String? {
         val raw = displayName ?: "font.ttf"
         if (!raw.substringAfterLast('.', "").equals("ttf", true) && !raw.substringAfterLast('.', "").equals("otf", true)) return null
         val (name, file) = try { uniqueFile(raw) } catch (e: Exception) { return null }
@@ -88,7 +88,7 @@ object Fonts {
     }
 
     /** Import valid TTF/OTF files from a ZIP without extracting arbitrary paths. Limits protect against ZIP bombs. */
-    fun importZip(cr: ContentResolver, uri: Uri): Pair<List<String>, Int> {
+    @Synchronized fun importZip(cr: ContentResolver, uri: Uri): Pair<List<String>, Int> {
         val imported = mutableListOf<String>()
         var skipped = 0
         var totalBytes = 0L

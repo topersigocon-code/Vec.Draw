@@ -40,7 +40,7 @@ Build validation is still required on an Android SDK-equipped environment. Do no
 This is the first typography increment; character-range formatting, per-letter kerning, paragraph styles, columns, and linked frames remain planned work.
 
 ### Importing custom fonts
-Use **Edit → Import font (.ttf / .otf)…** to add one font, or **Edit → Import font collection (.zip)…** to import all valid TTF/OTF files in a ZIP archive. The Android document picker can browse supported external SD-card locations. Imported fonts are copied into Vec.Draw's private app storage and remain available offline; they are not installed system-wide. ZIP import ignores non-font files and applies size/entry limits for safety.
+Use **Edit → Import font (.ttf / .otf)…** to add one font, or **Edit → Import font collections (select multiple ZIPs)…** to choose several ZIP archives in one picker session and import their valid TTF/OTF files. In the text editor, the live preview follows the selected font and sample text; **Browse & preview all fonts** opens a searchable browser that renders the sample in each installed font. The Android document picker can browse supported external SD-card locations. Imported fonts are copied into Vec.Draw's private app storage and remain available offline; they are not installed system-wide. ZIP import ignores non-font files and applies size/entry limits for safety.
 
 
 ### Update 5 — crash-safe autosave
@@ -60,6 +60,13 @@ Autosave is committed with Android `AtomicFile`. An interrupted write can fall b
 ### Update 08 — palette workspace controls
 Palette column count and swatch size are adjustable in Settings and persist across app restarts. The colour panel and full-canvas palette flyout both use these preferences.
 
+
+### Update 13 — Font collections, live previews, and Palette refinement
+- Import multiple ZIP archives in one Android document-picker selection; processing reports the total imported and skipped font files.
+- The text editor shows a live sample preview that responds to font, text, bold, and italic changes.
+- A searchable Font Browser renders the sample text using each actual installed font before selection.
+- Palette controls and swatches now adapt to narrow panel widths, including the 20 dp minimum; its vertical scroll area works with the bottom height-resize grip.
+- Existing font files, custom palettes, text settings, and project compatibility are preserved.
 
 ### Toolbox customization (Update 09)
 Settings → Panels provides adjustable toolbox width (20–88 dp), three vertical spacing presets (Compact, Standard, Comfortable), and independent tool icon sizing. Update 10 makes Compact (48 dp) the default; Update 11 allows widths down to 20 dp, scales icons to fit, and adds a bottom drag grip to resize Toolbox height. Width, spacing, and panel height are restored automatically. Existing tool selection and long-press options remain available.

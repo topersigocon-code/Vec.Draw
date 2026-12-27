@@ -99,3 +99,14 @@ Run these checks on a debug APK built from the same commit. Record device model,
 - [ ] Close/reopen the app and confirm Toolbox width, height, and position persist.
 - [ ] Confirm narrow-width header remains draggable and normal-width header controls return when widened.
 - [ ] Confirm all tools, long-press options, docking, and other panels remain functional.
+
+
+## Update 13 — font import, preview, and Palette panel
+- [ ] In Edit, select multiple ZIP files in one picker session; confirm all selected archives are processed and the final imported/skipped summary is accurate.
+- [ ] Include a ZIP with valid TTF/OTF files, unsupported files, a corrupt archive, and duplicate filenames; confirm valid fonts remain available and invalid files are skipped safely.
+- [ ] Open New/Edit Text; type sample text and change font, bold, and italic; confirm the live preview updates immediately.
+- [ ] Open Font Browser; search by font name, change sample text, inspect actual font rendering, and select a font.
+- [ ] Narrow Palette to 20 dp and confirm controls/swatch cells remain usable and clipped content scrolls vertically.
+- [ ] Widen Palette, change swatch size, and confirm settings update without affecting Toolbox.
+- [ ] Drag Palette bottom grip shorter/taller; confirm height and position persist after closing/reopening the app.
+- [ ] Confirm Classic and Full Canvas modes, existing palette modes, fill tap, outline long-press, custom colours, and all previous tools still work.
