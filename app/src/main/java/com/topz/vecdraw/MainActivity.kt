@@ -492,7 +492,8 @@ class MainActivity : AppCompatActivity() {
             root.postDelayed({
                 for ((n, p) in panels) { p.x = sp.getFloat("p_${n}_x", 0f) * w; p.y = sp.getFloat("p_${n}_y", 0f) * h }
                 resolveAll()
-                for ((n, p) in panels) if (n != "Quick" && !sp.getBoolean("p_${n}_vis", true)) collapse(p)
+                // Properties must not inherit the old selection-driven auto-hidden state.
+                for ((n, p) in panels) if (n != "Quick" && n != "Properties" && !sp.getBoolean("p_${n}_vis", true)) collapse(p)
                 reflow(); if (fullMode) applyLayoutMode(); cv.postDelayed({ cv.fit() }, 80)
             }, 100)
             return
@@ -892,6 +893,13 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = GridLayout.LayoutParams().apply { width = dp((toolboxWidthDp - 4).coerceAtLeast(14)); height = dp(toolboxIconDp() + 3); setMargins(0, 0, 0, 0) }
                 background = GradientDrawable().apply { setColor(0x22FFFFFF); cornerRadius = dp(5).toFloat() }
                 addView(IconView(context, t.icon), FrameLayout.LayoutParams(dp(toolboxIconDp()), dp(toolboxIconDp()), Gravity.CENTER))
+                val options = TextView(context).apply {
+                    text = "⋮"; textSize = 15f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                    background = GradientDrawable().apply { setColor(0xCC26313D.toInt()); cornerRadius = dp(8).toFloat() }
+                    contentDescription = "More options for ${t.label}"
+                    setOnClickListener { toolOptions(t) }
+                }
+                addView(options, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.TOP or Gravity.END))
                 setOnClickListener { cv.tool = t; toast(when (t) { Tool.MESH -> "Mesh: drag points; select a point, then drag its handles to curve edges; tap a colour to paint"; Tool.LASSO -> "Lasso: tap a region to fill it, or drag a loop (long-press the tool for modes)"; else -> t.label }) }
                 setOnLongClickListener { toolOptions(t); true }
             }
@@ -955,8 +963,12 @@ class MainActivity : AppCompatActivity() {
                 "Reset point positions" to { cv.meshReset() },
                 "Straighten edges (reset handles)" to { cv.meshStraighten() },
                 "Remove mesh" to { cv.meshClear() }))
-            Tool.PEN, Tool.BEZIER, Tool.POLYLINE, Tool.BSPLINE -> cv.finishPen()
-            else -> {}
+            Tool.PEN, Tool.BEZIER, Tool.POLYLINE, Tool.BSPLINE -> menu("${t.label} options", listOf(
+                "Finish current path" to { cv.finishPen() },
+                "Tool information" to { toast("${t.label}: tap to activate; use the canvas to apply this tool.") }))
+            else -> menu("${t.label} options", listOf(
+                "Tool information" to { toast("${t.label}: tap to activate; use the canvas to apply this tool.") },
+                "Reset to Pick tool" to { cv.tool = Tool.PICK }))
         }
     }
 
@@ -1001,7 +1013,7 @@ class MainActivity : AppCompatActivity() {
         val colourGroup = group("Colour", label("Fill"), fillSw, chip("∅") { cv.setFill(null) }, label("Line"), strokeSw, chip("∅") { cv.setStroke(null) })
         val outlineGroup = group("Outline", chip("−") { cv.setStrokeW(max(0f, obj().strokeW - 0.1f)) }, wTxt, chip("+") { cv.setStrokeW(obj().strokeW + 0.1f) }, capC, joinC, dashC, arrC)
         val effectsGroup = group("Effects", gradC, shC, label("α"), alpha)
-        val boundsGroup = group("Size & position", ratC, label("X"), ex, label("Y"), ey, label("W"), ew, label("H"), eh, unitC)
+        val boundsGroup = group("Size & position", ratC, label("X"), ex, label("Y"), ey, label("W"), ew, label("H"), eh)
         val fontC = chip("Font") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; fontBrowser(o.font, o.text) { name -> cv.editSel { it.font = name } } }
         val sizeC = chip("Size") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Text size (pt)", listOf("Size"), listOf(o.size * 72f / 25.4f)) { v -> cv.editSel { it.size = v[0].coerceAtLeast(1f) * 25.4f / 72f } }
         }
@@ -1014,6 +1026,7 @@ class MainActivity : AppCompatActivity() {
         val spacingC = chip("Spacing") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Letter spacing", listOf("Spacing"), listOf(o.spacing)) { v -> cv.editSel { it.spacing = v[0] } } }
         val textGroup = group("Typography", fontC, sizeC, boldC, italicC, underlineC, strikeC, alignC, spacingC, leadingC)
         textGroup.visibility = View.GONE
+        val generalGroup = group("Document", unitC, chip("Pages…") { pagesMenu() }, chip("Fit page") { cv.fit() })
         refreshers.add {
             val selection = cv.sel.toList()
             val hasSelection = selection.isNotEmpty()
@@ -1023,6 +1036,7 @@ class MainActivity : AppCompatActivity() {
             effectsGroup.visibility = if (hasSelection) View.VISIBLE else View.GONE
             boundsGroup.visibility = if (hasSelection) View.VISIBLE else View.GONE
             textGroup.visibility = if (textOnly) View.VISIBLE else View.GONE
+            generalGroup.visibility = View.VISIBLE
             fontC.text = if (textOnly) "Font: ${selection.first().font.ifBlank { "Default" }}" else "Font"
             sizeC.text = if (textOnly) "${fmt(selection.first().size * 72f / 25.4f)}pt" else "Size"
             boldC.text = if (textOnly && selection.all { it.bold }) "B✓" else "B"
@@ -1040,15 +1054,6 @@ class MainActivity : AppCompatActivity() {
             if (b != null) {
                 val u = uf(); if (!ex.hasFocus()) ex.setText(fmt(b.left / u)); if (!ey.hasFocus()) ey.setText(fmt(b.top / u))
                 if (!ew.hasFocus()) ew.setText(fmt(b.width() / u)); if (!eh.hasFocus()) eh.setText(fmt(b.height() / u))
-            }
-            val propertiesPanel = panels["Properties"]
-            if (propertiesPanel != null && !fullMode) {
-                if (hasSelection) {
-                    propertiesManualReveal = false
-                    if (propertiesAutoCollapsed) { expand(propertiesPanel); propertiesAutoCollapsed = false }
-                } else if (!propertiesManualReveal && !propertiesPanel.collapsed) {
-                    collapse(propertiesPanel); propertiesAutoCollapsed = true
-                }
             }
         }
         val sc = AdaptiveScroll(this, row)
@@ -1210,19 +1215,9 @@ class MainActivity : AppCompatActivity() {
                         setTextColor(if (o in cv.sel) GOLD else Color.WHITE); textSize = 12f; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
                         setPadding(dp(6), dp(5), dp(6), dp(5)); layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                         setOnClickListener { if (!l.locked && !o.locked) cv.selectOne(o) }
-                        setOnLongClickListener {
-                            if (!l.locked && !o.locked) {
-                                cv.selectOne(o)
-                                menu(label, listOf(
-                                    "Edit text…" to { if (o.kind == Kind.TEXT) textDialog(o, false) else toast("This object is not text") },
-                                    "Rename" to { renameObject(o) }, "Duplicate" to { duplicateObject(o) },
-                                    "Lock object" to { cv.checkpoint(); o.locked = true; cv.changed() },
-                                    "Delete" to { cv.deleteSel() }
-                                ))
-                            } else menu("Object", listOf("Unlock object" to { cv.checkpoint(); o.locked = false; cv.changed() }))
-                            true
-                        }
+                        setOnLongClickListener { if (!l.locked && !o.locked) cv.selectOne(o); objectOptions(o, l, label); true }
                     })
+                    or.addView(chip("⋮") { objectOptions(o, l, label) })
                     or.addView(chip("✎") { renameObject(o) })
                     or.addView(chip("＋") { duplicateObject(o) })
                     or.addView(chip("↑") { moveObject(i, -1) })
@@ -1232,6 +1227,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return ScrollView(this).apply { addView(col) }
+    }
+
+    private fun objectOptions(o: VObj, layer: Layer, label: String) {
+        if (!layer.locked && !o.locked) {
+            if (o !in cv.sel) cv.selectOne(o)
+            menu(label, listOf(
+                "Edit text…" to { if (o.kind == Kind.TEXT) textDialog(o, false) else toast("This object is not text") },
+                "Rename" to { renameObject(o) }, "Duplicate" to { duplicateObject(o) },
+                "Lock object" to { cv.checkpoint(); o.locked = true; cv.changed() },
+                "Delete" to { cv.deleteSel() }
+            ))
+        } else menu("Object", listOf("Unlock object" to { cv.checkpoint(); o.locked = false; cv.changed() }))
     }
 
     private fun renameObject(obj: VObj) {
