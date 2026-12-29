@@ -274,8 +274,6 @@ class MainActivity : AppCompatActivity() {
     private var toolboxCellApplier: () -> Unit = {}
     private var panelsHidden = false
     private val hiddenBefore = mutableSetOf<String>()
-    private var propertiesAutoCollapsed = false
-    private var propertiesManualReveal = false
 
     private val createDoc = registerForActivityResult(CreateAny()) { uri ->
         if (uri != null) try { contentResolver.openOutputStream(uri)?.use { pendingWrite?.invoke(it) }; toast("Saved") } catch (e: Exception) { toast("Failed: ${e.message}") }
@@ -446,7 +444,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun addPanel(name: String, content: View, closable: Boolean) {
         val d = Dockable(this, name, content, closable)
-        d.onDropped = { onDropped(it) }; d.onHeaderTap = { if (it.collapsed) { if (nameOf(it) == "Properties" && cv.sel.isEmpty()) propertiesManualReveal = true; expand(it) } else panelMenuFor(it) }
+        d.onDropped = { onDropped(it) }; d.onHeaderTap = { if (it.collapsed) expand(it) else panelMenuFor(it) }
         d.onFlyout = { p, v -> showFlyout(p, v) }; d.onMinimize = { collapse(it) }
         d.onResized = { p -> p.dock(); bump(p, panels.values); reflow(); saveUi() }
         panels[name] = d
@@ -892,16 +890,18 @@ class MainActivity : AppCompatActivity() {
             val cell = FrameLayout(this).apply {
                 layoutParams = GridLayout.LayoutParams().apply { width = dp((toolboxWidthDp - 4).coerceAtLeast(14)); height = dp(toolboxIconDp() + 3); setMargins(0, 0, 0, 0) }
                 background = GradientDrawable().apply { setColor(0x22FFFFFF); cornerRadius = dp(5).toFloat() }
-                addView(IconView(context, t.icon), FrameLayout.LayoutParams(dp(toolboxIconDp()), dp(toolboxIconDp()), Gravity.CENTER))
-                val options = TextView(context).apply {
-                    text = "⋮"; textSize = 15f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-                    background = GradientDrawable().apply { setColor(0xCC26313D.toInt()); cornerRadius = dp(8).toFloat() }
-                    contentDescription = "More options for ${t.label}"
-                    setOnClickListener { toolOptions(t) }
+                val iconView = IconView(context, t.icon)
+                addView(iconView, FrameLayout.LayoutParams(dp(toolboxIconDp()), dp(toolboxIconDp()), Gravity.CENTER))
+                val activateTool = {
+                    cv.tool = t
+                    toast(when (t) { Tool.MESH -> "Mesh: drag points; select a point, then drag its handles to curve edges; tap a colour to paint"; Tool.LASSO -> "Lasso: tap a region to fill it, or drag a loop (long-press the tool for modes)"; else -> t.label })
                 }
-                addView(options, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.TOP or Gravity.END))
-                setOnClickListener { cv.tool = t; toast(when (t) { Tool.MESH -> "Mesh: drag points; select a point, then drag its handles to curve edges; tap a colour to paint"; Tool.LASSO -> "Lasso: tap a region to fill it, or drag a loop (long-press the tool for modes)"; else -> t.label }) }
+                iconView.setOnClickListener { activateTool() }
+                iconView.setOnLongClickListener { toolOptions(t); true }
+                isLongClickable = true
+                setOnClickListener { activateTool() }
                 setOnLongClickListener { toolOptions(t); true }
+                contentDescription = "${t.label}. Tap to select; long-press for options."
             }
             icons[t] = cell; grid.addView(cell)
         }
@@ -1004,48 +1004,42 @@ class MainActivity : AppCompatActivity() {
         listOf(ex, ey, ew, eh).forEach { e -> e.setOnEditorActionListener { _, _, _ -> applyBounds(); e.clearFocus(); true } }
         val unitC = chip("mm") { menu("Units", listOf("mm", "cm", "in", "px").map { u -> u to { cv.checkpoint(); cv.doc.unit = u; cv.changed(); cv.status() } }) }
         val titles = mutableListOf<TextView>()
-        fun group(title: String, vararg items: View): LinearLayout {
+        fun group(title: String, vararg items: View) {
             val g = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), dp(2), dp(10), dp(2)) }
             val t = label(title).also { it.visibility = View.GONE; titles.add(it) }
             val f = FlowLayout(this); items.forEach { f.addView(it) }
-            g.addView(t); g.addView(f); row.addView(g); return g
+            g.addView(t); g.addView(f); row.addView(g)
         }
-        val colourGroup = group("Colour", label("Fill"), fillSw, chip("∅") { cv.setFill(null) }, label("Line"), strokeSw, chip("∅") { cv.setStroke(null) })
-        val outlineGroup = group("Outline", chip("−") { cv.setStrokeW(max(0f, obj().strokeW - 0.1f)) }, wTxt, chip("+") { cv.setStrokeW(obj().strokeW + 0.1f) }, capC, joinC, dashC, arrC)
-        val effectsGroup = group("Effects", gradC, shC, label("α"), alpha)
-        val boundsGroup = group("Size & position", ratC, label("X"), ex, label("Y"), ey, label("W"), ew, label("H"), eh)
+        group("Colour", label("Fill"), fillSw, chip("∅") { cv.setFill(null) }, label("Line"), strokeSw, chip("∅") { cv.setStroke(null) })
+        group("Outline", chip("−") { cv.setStrokeW(max(0f, obj().strokeW - 0.1f)) }, wTxt, chip("+") { cv.setStrokeW(obj().strokeW + 0.1f) }, capC, joinC, dashC, arrC)
+        group("Effects", gradC, shC, label("α"), alpha)
+        group("Size & position", ratC, label("X"), ex, label("Y"), ey, label("W"), ew, label("H"), eh, unitC)
         val fontC = chip("Font") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; fontBrowser(o.font, o.text) { name -> cv.editSel { it.font = name } } }
-        val sizeC = chip("Size") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Text size (pt)", listOf("Size"), listOf(o.size * 72f / 25.4f)) { v -> cv.editSel { it.size = v[0].coerceAtLeast(1f) * 25.4f / 72f } }
-        }
+        val sizeC = chip("Size") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Text size (pt)", listOf("Size"), listOf(o.size * 72f / 25.4f)) { v -> cv.editSel { it.size = v[0].coerceAtLeast(1f) * 25.4f / 72f } } }
         val boldC = chip("B") { cv.editSel { it.bold = !it.bold } }
         val italicC = chip("I") { cv.editSel { it.italic = !it.italic } }
         val underlineC = chip("U") { cv.editSel { it.underline = !it.underline } }
         val strikeC = chip("S") { cv.editSel { it.strikeThrough = !it.strikeThrough } }
-        val leadingC = chip("Leading") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Line spacing", listOf("Leading multiplier"), listOf(o.leading)) { v -> cv.editSel { it.leading = v[0].coerceAtLeast(0.1f) } } }
         val alignC = chip("Align") { if (cv.sel.any { it.kind == Kind.TEXT }) menu("Text alignment", listOf("Left", "Centre", "Right").mapIndexed { i, v -> v to { cv.editSel { it.align = i } } }) }
         val spacingC = chip("Spacing") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Letter spacing", listOf("Spacing"), listOf(o.spacing)) { v -> cv.editSel { it.spacing = v[0] } } }
-        val textGroup = group("Typography", fontC, sizeC, boldC, italicC, underlineC, strikeC, alignC, spacingC, leadingC)
-        textGroup.visibility = View.GONE
-        val generalGroup = group("Document", unitC, chip("Pages…") { pagesMenu() }, chip("Fit page") { cv.fit() })
+        val leadingC = chip("Leading") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Line spacing", listOf("Leading multiplier"), listOf(o.leading)) { v -> cv.editSel { it.leading = v[0].coerceAtLeast(0.1f) } } }
+        val textGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), dp(2), dp(10), dp(2)) }
+        textGroup.addView(label("Typography").also { titles.add(it) }); textGroup.addView(FlowLayout(this).apply { listOf(fontC, sizeC, boldC, italicC, underlineC, strikeC, alignC, spacingC, leadingC).forEach { addView(it) } })
+        textGroup.visibility = View.GONE; row.addView(textGroup)
         refreshers.add {
-            val selection = cv.sel.toList()
-            val hasSelection = selection.isNotEmpty()
-            val textOnly = hasSelection && selection.all { it.kind == Kind.TEXT }
-            colourGroup.visibility = if (hasSelection) View.VISIBLE else View.GONE
-            outlineGroup.visibility = if (hasSelection && !textOnly) View.VISIBLE else View.GONE
-            effectsGroup.visibility = if (hasSelection) View.VISIBLE else View.GONE
-            boundsGroup.visibility = if (hasSelection) View.VISIBLE else View.GONE
+            val selectedText = cv.sel.filter { it.kind == Kind.TEXT }
+            val textOnly = cv.sel.isNotEmpty() && selectedText.size == cv.sel.size
             textGroup.visibility = if (textOnly) View.VISIBLE else View.GONE
-            generalGroup.visibility = View.VISIBLE
-            fontC.text = if (textOnly) "Font: ${selection.first().font.ifBlank { "Default" }}" else "Font"
-            sizeC.text = if (textOnly) "${fmt(selection.first().size * 72f / 25.4f)}pt" else "Size"
-            boldC.text = if (textOnly && selection.all { it.bold }) "B✓" else "B"
-            italicC.text = if (textOnly && selection.all { it.italic }) "I✓" else "I"
-            underlineC.text = if (textOnly && selection.all { it.underline }) "U✓" else "U"
-            strikeC.text = if (textOnly && selection.all { it.strikeThrough }) "S✓" else "S"
-            leadingC.text = if (textOnly) "Lead ${fmt(selection.first().leading)}" else "Leading"
-            alignC.text = if (textOnly) arrayOf("Left", "Centre", "Right")[selection.first().align.coerceIn(0, 2)] else "Align"
-            spacingC.text = if (textOnly) "Space ${fmt(selection.first().spacing)}" else "Spacing"
+            val firstText = selectedText.firstOrNull()
+            fontC.text = firstText?.let { "Font: ${it.font.ifBlank { "Default" }}" } ?: "Font"
+            sizeC.text = firstText?.let { "${fmt(it.size * 72f / 25.4f)}pt" } ?: "Size"
+            boldC.text = if (textOnly && selectedText.all { it.bold }) "B✓" else "B"
+            italicC.text = if (textOnly && selectedText.all { it.italic }) "I✓" else "I"
+            underlineC.text = if (textOnly && selectedText.all { it.underline }) "U✓" else "U"
+            strikeC.text = if (textOnly && selectedText.all { it.strikeThrough }) "S✓" else "S"
+            alignC.text = firstText?.let { arrayOf("Left", "Centre", "Right")[it.align.coerceIn(0, 2)] } ?: "Align"
+            spacingC.text = firstText?.let { "Space ${fmt(it.spacing)}" } ?: "Spacing"
+            leadingC.text = firstText?.let { "Lead ${fmt(it.leading)}" } ?: "Leading"
             val o = obj(); setSwatch(fillSw, o.fill); setSwatch(strokeSw, o.stroke); wTxt.text = "${fmt(o.strokeW)}mm"
             capC.text = "Cap:" + arrayOf("R", "Sq", "B")[o.cap]; joinC.text = "Join:" + arrayOf("R", "Bev", "Mit")[o.join]; dashC.text = "Dash:" + arrayOf("—", "- -", "···", "-·")[o.dash]
             arrC.text = if (o.arrow) "Arrow✓" else "Arrow"; shC.text = if (o.shadow) "Shadow✓" else "Shadow"; ratC.text = if (cv.lockRatio) "Ratio🔒" else "Ratio🔓"
@@ -1215,9 +1209,10 @@ class MainActivity : AppCompatActivity() {
                         setTextColor(if (o in cv.sel) GOLD else Color.WHITE); textSize = 12f; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
                         setPadding(dp(6), dp(5), dp(6), dp(5)); layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                         setOnClickListener { if (!l.locked && !o.locked) cv.selectOne(o) }
-                        setOnLongClickListener { if (!l.locked && !o.locked) cv.selectOne(o); objectOptions(o, l, label); true }
+                        setOnLongClickListener { if (!l.locked && !o.locked) { cv.selectOne(o); objectOptions(o, l, label) }; true }
                     })
-                    or.addView(chip("⋮") { objectOptions(o, l, label) })
+                    or.isLongClickable = true
+                    or.setOnLongClickListener { if (!l.locked && !o.locked) { cv.selectOne(o); objectOptions(o, l, label) }; true }
                     or.addView(chip("✎") { renameObject(o) })
                     or.addView(chip("＋") { duplicateObject(o) })
                     or.addView(chip("↑") { moveObject(i, -1) })
@@ -1235,6 +1230,8 @@ class MainActivity : AppCompatActivity() {
             menu(label, listOf(
                 "Edit text…" to { if (o.kind == Kind.TEXT) textDialog(o, false) else toast("This object is not text") },
                 "Rename" to { renameObject(o) }, "Duplicate" to { duplicateObject(o) },
+                "Group selected objects" to { cv.group() }, "Ungroup selected objects" to { cv.ungroup() },
+                "Bring to front" to { cv.order(true, false) }, "Send to back" to { cv.order(false, false) },
                 "Lock object" to { cv.checkpoint(); o.locked = true; cv.changed() },
                 "Delete" to { cv.deleteSel() }
             ))

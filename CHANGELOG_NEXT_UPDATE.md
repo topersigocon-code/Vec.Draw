@@ -7,3 +7,7 @@
 
 ## Latest completed update
 See `updates/update-15.1.txt` for the Update 15.1 corrective implementation and validation notes.
+
+## Update 15.2
+- Restore the legacy Properties panel layout; retain always-visible panel behavior and contextual typography controls.
+- Use long-press only for tool/object options; remove visible three-dot controls.

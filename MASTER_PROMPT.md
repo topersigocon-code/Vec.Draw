@@ -245,3 +245,9 @@ Keep reports concise and prioritize complete, usable files over lengthy narratio
 - Shape/image selections expose applicable fill, outline, effects, and bounds controls. Text-only selections additionally expose font selection, text size, emphasis, alignment, letter spacing, and line leading. Mixed selections must not expose text-only controls.
 - Single tap selects a tool or object. Long-press exposes secondary tool/object actions. Preserve existing toolbox long-press options. Object Manager long-press actions include relevant edit, rename, duplicate, lock/unlock, and delete operations.
 - Do not add canvas long-press handlers if they conflict with direct manipulation, node editing, or multi-touch gestures. Prefer safe object-manager context actions.
+
+
+## Update 15.2 UI interaction standard
+- Preserve the original compact Properties bar arrangement (Colour, Outline, Effects, Size & position) as the baseline; it stays visible without selection. Text Typography controls may appear contextually without rearranging those original groups.
+- Toolbox: single tap activates; long-press opens tool-specific options. No visible three-dot options controls.
+- Object Manager: single tap selects; long-press on the object row opens context actions. No visible three-dot options controls.
