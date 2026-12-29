@@ -238,3 +238,10 @@ Keep reports concise and prioritize complete, usable files over lengthy narratio
 ---
 
 **Governing instruction:** When requirements conflict, preserve user data, existing functionality, offline operation, and signing-key security first. Ask one concise clarification only when a decision cannot safely be inferred. Never invent implementation or test results.
+
+
+## Update 15 — Context-sensitive properties and gesture conventions
+- Properties must be selection-aware: collapse the Properties panel when nothing is selected and expand it automatically when a selection appears, while keeping its title available for manual access.
+- Shape/image selections expose applicable fill, outline, effects, and bounds controls. Text-only selections additionally expose font selection, text size, emphasis, alignment, letter spacing, and line leading. Mixed selections must not expose text-only controls.
+- Single tap selects a tool or object. Long-press exposes secondary tool/object actions. Preserve existing toolbox long-press options. Object Manager long-press actions include relevant edit, rename, duplicate, lock/unlock, and delete operations.
+- Do not add canvas long-press handlers if they conflict with direct manipulation, node editing, or multi-touch gestures. Prefer safe object-manager context actions.

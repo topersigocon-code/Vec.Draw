@@ -274,6 +274,8 @@ class MainActivity : AppCompatActivity() {
     private var toolboxCellApplier: () -> Unit = {}
     private var panelsHidden = false
     private val hiddenBefore = mutableSetOf<String>()
+    private var propertiesAutoCollapsed = false
+    private var propertiesManualReveal = false
 
     private val createDoc = registerForActivityResult(CreateAny()) { uri ->
         if (uri != null) try { contentResolver.openOutputStream(uri)?.use { pendingWrite?.invoke(it) }; toast("Saved") } catch (e: Exception) { toast("Failed: ${e.message}") }
@@ -444,7 +446,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun addPanel(name: String, content: View, closable: Boolean) {
         val d = Dockable(this, name, content, closable)
-        d.onDropped = { onDropped(it) }; d.onHeaderTap = { if (it.collapsed) expand(it) else panelMenuFor(it) }
+        d.onDropped = { onDropped(it) }; d.onHeaderTap = { if (it.collapsed) { if (nameOf(it) == "Properties" && cv.sel.isEmpty()) propertiesManualReveal = true; expand(it) } else panelMenuFor(it) }
         d.onFlyout = { p, v -> showFlyout(p, v) }; d.onMinimize = { collapse(it) }
         d.onResized = { p -> p.dock(); bump(p, panels.values); reflow(); saveUi() }
         panels[name] = d
@@ -990,17 +992,46 @@ class MainActivity : AppCompatActivity() {
         listOf(ex, ey, ew, eh).forEach { e -> e.setOnEditorActionListener { _, _, _ -> applyBounds(); e.clearFocus(); true } }
         val unitC = chip("mm") { menu("Units", listOf("mm", "cm", "in", "px").map { u -> u to { cv.checkpoint(); cv.doc.unit = u; cv.changed(); cv.status() } }) }
         val titles = mutableListOf<TextView>()
-        fun group(title: String, vararg items: View) {
+        fun group(title: String, vararg items: View): LinearLayout {
             val g = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), dp(2), dp(10), dp(2)) }
             val t = label(title).also { it.visibility = View.GONE; titles.add(it) }
             val f = FlowLayout(this); items.forEach { f.addView(it) }
-            g.addView(t); g.addView(f); row.addView(g)
+            g.addView(t); g.addView(f); row.addView(g); return g
         }
-        group("Colour", label("Fill"), fillSw, chip("∅") { cv.setFill(null) }, label("Line"), strokeSw, chip("∅") { cv.setStroke(null) })
-        group("Outline", chip("−") { cv.setStrokeW(max(0f, obj().strokeW - 0.1f)) }, wTxt, chip("+") { cv.setStrokeW(obj().strokeW + 0.1f) }, capC, joinC, dashC, arrC)
-        group("Effects", gradC, shC, label("α"), alpha)
-        group("Size & position", ratC, label("X"), ex, label("Y"), ey, label("W"), ew, label("H"), eh, unitC)
+        val colourGroup = group("Colour", label("Fill"), fillSw, chip("∅") { cv.setFill(null) }, label("Line"), strokeSw, chip("∅") { cv.setStroke(null) })
+        val outlineGroup = group("Outline", chip("−") { cv.setStrokeW(max(0f, obj().strokeW - 0.1f)) }, wTxt, chip("+") { cv.setStrokeW(obj().strokeW + 0.1f) }, capC, joinC, dashC, arrC)
+        val effectsGroup = group("Effects", gradC, shC, label("α"), alpha)
+        val boundsGroup = group("Size & position", ratC, label("X"), ex, label("Y"), ey, label("W"), ew, label("H"), eh, unitC)
+        val fontC = chip("Font") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; fontBrowser(o.font, o.text) { name -> cv.editSel { it.font = name } } }
+        val sizeC = chip("Size") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Text size (pt)", listOf("Size"), listOf(o.size * 72f / 25.4f)) { v -> cv.editSel { it.size = v[0].coerceAtLeast(1f) * 25.4f / 72f } }
+        }
+        val boldC = chip("B") { cv.editSel { it.bold = !it.bold } }
+        val italicC = chip("I") { cv.editSel { it.italic = !it.italic } }
+        val underlineC = chip("U") { cv.editSel { it.underline = !it.underline } }
+        val strikeC = chip("S") { cv.editSel { it.strikeThrough = !it.strikeThrough } }
+        val leadingC = chip("Leading") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Line spacing", listOf("Leading multiplier"), listOf(o.leading)) { v -> cv.editSel { it.leading = v[0].coerceAtLeast(0.1f) } } }
+        val alignC = chip("Align") { if (cv.sel.any { it.kind == Kind.TEXT }) menu("Text alignment", listOf("Left", "Centre", "Right").mapIndexed { i, v -> v to { cv.editSel { it.align = i } } }) }
+        val spacingC = chip("Spacing") { val o = cv.sel.firstOrNull { it.kind == Kind.TEXT } ?: return@chip; numDialog("Letter spacing", listOf("Spacing"), listOf(o.spacing)) { v -> cv.editSel { it.spacing = v[0] } } }
+        val textGroup = group("Typography", fontC, sizeC, boldC, italicC, underlineC, strikeC, alignC, spacingC, leadingC)
+        textGroup.visibility = View.GONE
         refreshers.add {
+            val selection = cv.sel.toList()
+            val hasSelection = selection.isNotEmpty()
+            val textOnly = hasSelection && selection.all { it.kind == Kind.TEXT }
+            colourGroup.visibility = if (hasSelection) View.VISIBLE else View.GONE
+            outlineGroup.visibility = if (hasSelection && !textOnly) View.VISIBLE else View.GONE
+            effectsGroup.visibility = if (hasSelection) View.VISIBLE else View.GONE
+            boundsGroup.visibility = if (hasSelection) View.VISIBLE else View.GONE
+            textGroup.visibility = if (textOnly) View.VISIBLE else View.GONE
+            fontC.text = if (textOnly) "Font: ${selection.first().font.ifBlank { "Default" }}" else "Font"
+            sizeC.text = if (textOnly) "${fmt(selection.first().size * 72f / 25.4f)}pt" else "Size"
+            boldC.text = if (textOnly && selection.all { it.bold }) "B✓" else "B"
+            italicC.text = if (textOnly && selection.all { it.italic }) "I✓" else "I"
+            underlineC.text = if (textOnly && selection.all { it.underline }) "U✓" else "U"
+            strikeC.text = if (textOnly && selection.all { it.strikeThrough }) "S✓" else "S"
+            leadingC.text = if (textOnly) "Lead ${fmt(selection.first().leading)}" else "Leading"
+            alignC.text = if (textOnly) arrayOf("Left", "Centre", "Right")[selection.first().align.coerceIn(0, 2)] else "Align"
+            spacingC.text = if (textOnly) "Space ${fmt(selection.first().spacing)}" else "Spacing"
             val o = obj(); setSwatch(fillSw, o.fill); setSwatch(strokeSw, o.stroke); wTxt.text = "${fmt(o.strokeW)}mm"
             capC.text = "Cap:" + arrayOf("R", "Sq", "B")[o.cap]; joinC.text = "Join:" + arrayOf("R", "Bev", "Mit")[o.join]; dashC.text = "Dash:" + arrayOf("—", "- -", "···", "-·")[o.dash]
             arrC.text = if (o.arrow) "Arrow✓" else "Arrow"; shC.text = if (o.shadow) "Shadow✓" else "Shadow"; ratC.text = if (cv.lockRatio) "Ratio🔒" else "Ratio🔓"
@@ -1009,6 +1040,15 @@ class MainActivity : AppCompatActivity() {
             if (b != null) {
                 val u = uf(); if (!ex.hasFocus()) ex.setText(fmt(b.left / u)); if (!ey.hasFocus()) ey.setText(fmt(b.top / u))
                 if (!ew.hasFocus()) ew.setText(fmt(b.width() / u)); if (!eh.hasFocus()) eh.setText(fmt(b.height() / u))
+            }
+            val propertiesPanel = panels["Properties"]
+            if (propertiesPanel != null && !fullMode) {
+                if (hasSelection) {
+                    propertiesManualReveal = false
+                    if (propertiesAutoCollapsed) { expand(propertiesPanel); propertiesAutoCollapsed = false }
+                } else if (!propertiesManualReveal && !propertiesPanel.collapsed) {
+                    collapse(propertiesPanel); propertiesAutoCollapsed = true
+                }
             }
         }
         val sc = AdaptiveScroll(this, row)
@@ -1170,6 +1210,18 @@ class MainActivity : AppCompatActivity() {
                         setTextColor(if (o in cv.sel) GOLD else Color.WHITE); textSize = 12f; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
                         setPadding(dp(6), dp(5), dp(6), dp(5)); layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                         setOnClickListener { if (!l.locked && !o.locked) cv.selectOne(o) }
+                        setOnLongClickListener {
+                            if (!l.locked && !o.locked) {
+                                cv.selectOne(o)
+                                menu(label, listOf(
+                                    "Edit text…" to { if (o.kind == Kind.TEXT) textDialog(o, false) else toast("This object is not text") },
+                                    "Rename" to { renameObject(o) }, "Duplicate" to { duplicateObject(o) },
+                                    "Lock object" to { cv.checkpoint(); o.locked = true; cv.changed() },
+                                    "Delete" to { cv.deleteSel() }
+                                ))
+                            } else menu("Object", listOf("Unlock object" to { cv.checkpoint(); o.locked = false; cv.changed() }))
+                            true
+                        }
                     })
                     or.addView(chip("✎") { renameObject(o) })
                     or.addView(chip("＋") { duplicateObject(o) })

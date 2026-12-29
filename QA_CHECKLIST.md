@@ -110,3 +110,15 @@ Run these checks on a debug APK built from the same commit. Record device model,
 - [ ] Widen Palette, change swatch size, and confirm settings update without affecting Toolbox.
 - [ ] Drag Palette bottom grip shorter/taller; confirm height and position persist after closing/reopening the app.
 - [ ] Confirm Classic and Full Canvas modes, existing palette modes, fill tap, outline long-press, custom colours, and all previous tools still work.
+
+
+## Update 15 — Contextual Properties / long-press regression checks
+- [ ] With no selected object, Properties collapses to its title; tapping the title can still reveal it manually.
+- [ ] Selecting a shape expands Properties and shows fill, outline, effects, and size/position controls.
+- [ ] Selecting a text object shows Typography controls; font browser, size, bold, italic, underline, strikethrough, alignment, letter spacing, and line leading apply to the selection.
+- [ ] Mixed text/non-text selection does not expose text-only controls.
+- [ ] Deselecting all objects collapses Properties again unless the user manually revealed it.
+- [ ] Single-tap tool selection and existing toolbox long-press options still work.
+- [ ] Single-tap Object Manager selection still works; long-press opens object actions without triggering a second selection action.
+- [ ] Full Canvas contextual bar still appears only while a selection exists.
+- [ ] Existing documents open and save without format migration or data loss.
