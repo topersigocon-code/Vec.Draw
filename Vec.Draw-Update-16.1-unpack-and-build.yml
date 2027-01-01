@@ -1,0 +1,84 @@
+name: Unpack Project Update
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'updates/*.zip'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: vecdraw-unpack
+  cancel-in-progress: false
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Safely unpack newest project ZIP (additive; preserve workflows)
+        id: unpack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP=$(find updates -maxdepth 1 -type f -name '*.zip' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2- || true)
+          if [ -z "$ZIP" ]; then
+            echo "No project ZIP found."
+            exit 1
+          fi
+          python3 - "$ZIP" <<'PY'
+          import pathlib, shutil, sys, zipfile
+          archive = pathlib.Path(sys.argv[1])
+          staging = pathlib.Path('/tmp/vecdraw-safe-unpack')
+          shutil.rmtree(staging, ignore_errors=True)
+          staging.mkdir(parents=True)
+          with zipfile.ZipFile(archive) as z:
+              for m in z.infolist():
+                  p = pathlib.PurePosixPath(m.filename)
+                  if p.is_absolute() or '..' in p.parts or (p.parts and ':' in p.parts[0]):
+                      raise SystemExit(f'Unsafe ZIP path rejected: {m.filename}')
+                  mode = (m.external_attr >> 16) & 0o170000
+                  if mode == 0o120000:
+                      raise SystemExit(f'Symlink entry rejected: {m.filename}')
+              z.extractall(staging)
+          roots = [p for p in staging.iterdir() if p.name != '__MACOSX']
+          src = roots[0] if len(roots) == 1 and roots[0].is_dir() else staging
+          if not (src / 'settings.gradle.kts').is_file() or not (src / 'app').is_dir():
+              raise SystemExit('ZIP rejected: Android project markers not found at archive root.')
+          copied = 0
+          for item in src.rglob('*'):
+              rel = item.relative_to(src)
+              if not rel.parts or rel.parts[0] in {'.github', 'updates', '.git', '__MACOSX'}:
+                  continue
+              if item.is_dir():
+                  continue
+              dest = pathlib.Path.cwd() / rel
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(item, dest)
+              copied += 1
+          print(f'Copied {copied} files additively; existing files not present in ZIP were retained.')
+          PY
+          rm -f "$ZIP"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Apply Vec.Draw project update"
+            git push
+          else
+            echo "No source changes to commit."
+          fi
+
+      - name: Trigger the single Android CI workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run ci.yml --ref "$GITHUB_REF_NAME"
+          echo "Android CI has been dispatched."

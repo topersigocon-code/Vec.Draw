@@ -1,0 +1,16 @@
+Vec.Draw Update 16.1 — Workflow Consolidation
+
+Purpose
+- Keep Android CI as the only APK build workflow.
+- Remove the redundant Build APK workflow (build.yml).
+- Make Unpack Project Update responsible only for safe additive extraction and commit.
+- After unpacking, it explicitly dispatches the existing Android CI workflow.
+- Android CI remains the source of the Debug APK and CI diagnostic artifacts.
+
+Important
+- The repository's existing .github/workflows/ci.yml is retained unchanged.
+- The unpack workflow requires contents:write and actions:write.
+- GitHub Actions triggered by the repository's GITHUB_TOKEN do not generally trigger follow-on workflows from push events, so the unpack workflow explicitly dispatches ci.yml with gh workflow run.
+- The project ZIP unpacker skips .github by design. Therefore, replace .github/workflows/unpack-and-build.yml manually with the included standalone YAML, and delete .github/workflows/build.yml once. Do not expect the ZIP unpack action to overwrite workflow files.
+- No release signing, keystore, or signing secrets are added.
+- App source from Update 16 is retained unchanged in this workflow-only update.

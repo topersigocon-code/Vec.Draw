@@ -1,0 +1,22 @@
+VEC.DRAW — UPDATE 16.1
+Workflow Consolidation
+
+Decision:
+Android CI is the single APK build workflow. It produces the Debug APK and the CI diagnostic artifact.
+The separate Build APK workflow is redundant and is removed.
+Unpack Project Update only safely extracts and commits project files, then dispatches Android CI.
+
+App source:
+No app source changes in this update. The Update 16 Hybrid Studio Foundation is retained.
+
+Manual GitHub workflow changes:
+1. Replace .github/workflows/unpack-and-build.yml with Vec.Draw-Update-16.1-unpack-and-build.yml.
+2. Delete .github/workflows/build.yml.
+3. Keep .github/workflows/ci.yml unchanged.
+4. Upload future project ZIPs to updates/ and run Unpack Project Update.
+5. Download the APK and diagnostics only from Android CI.
+
+Validation:
+- ZIP integrity checked after packaging.
+- YAML syntax validation performed where parser is available.
+- Android build not run locally; verify through GitHub Android CI.
