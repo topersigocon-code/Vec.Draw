@@ -302,7 +302,7 @@ class MainActivity : AppCompatActivity() {
             prevHandler?.uncaughtException(t, e)
         }
         root = FrameLayout(this); cv = VecCanvas(this)
-        root.addView(cv, FrameLayout.LayoutParams(-1, -1)); setContentView(root); restoreSettings(); if (crashedBefore) fullMode = false; restoreDoc()
+        root.addView(cv, FrameLayout.LayoutParams(-1, -1)); setContentView(root); restoreSettings(); if (crashedBefore) { fullMode = false; hybridMode = false; } restoreDoc()
         cv.onChange = { refreshers.forEach { it() } }
         cv.onText = { o, isNew -> textDialog(o, isNew) }
         addPanel("Toolbox", toolbox(), true)
@@ -316,7 +316,7 @@ class MainActivity : AppCompatActivity() {
         refreshers.add { updateFullUi() }
         cv.onTouching = { fadeFull(it) }
         root.postDelayed({ showCrashReport() }, 700)
-        root.doOnLayout { cv.fit(); layoutPanels(); refreshers.forEach { it() } }
+        root.doOnLayout { if (fullMode || hybridMode) applyLayoutMode(); cv.fit(); layoutPanels(); refreshers.forEach { it() } }
     }
 
     override fun onPause() { super.onPause(); saveUi(); saveDoc() }
@@ -389,7 +389,7 @@ class MainActivity : AppCompatActivity() {
             .putInt("palMode", palMode).putString("tool", cv.tool.name)
             .putInt("bg", cv.bgColor).putInt("gridc", cv.gridColor).putInt("gridA", cv.gridAlpha).putInt("guidec", cv.guideColor).putInt("selc", cv.selColor)
             .putFloat("snapR", cv.snapRadius).putBoolean("snapN", cv.snapNodes).putBoolean("snapC", cv.snapCenters).putBoolean("snapE", cv.snapEdges)
-            .putBoolean("fullMode", fullMode).putBoolean("leftH", leftHanded).putBoolean("pressure", cv.pressureStroke).putInt("lassoMode", cv.lassoMode).putBoolean("rulers", cv.showRulers).putBoolean("tapG", cv.tapGestures).putFloat("hScale", cv.handleScale).putFloat("fhEps", cv.freehandEps).putInt("undoN", cv.undoLimit).putFloat("pAlpha", panelAlpha).putInt("iconDp", iconDp).putInt("palCols", paletteColumns).putInt("palSwatch", paletteSwatchDp).putInt("paletteWidth", paletteWidthDp).putInt("toolboxWidth", toolboxWidthDp).putInt("toolboxDensity", toolboxDensity).putBoolean("toolboxCompactV10", true)
+            .putBoolean("fullMode", fullMode).putBoolean("hybridMode", hybridMode).putBoolean("hybridPaintMode", hybridPaintMode).putBoolean("leftH", leftHanded).putBoolean("pressure", cv.pressureStroke).putInt("lassoMode", cv.lassoMode).putBoolean("rulers", cv.showRulers).putBoolean("tapG", cv.tapGestures).putFloat("hScale", cv.handleScale).putFloat("fhEps", cv.freehandEps).putInt("undoN", cv.undoLimit).putFloat("pAlpha", panelAlpha).putInt("iconDp", iconDp).putInt("palCols", paletteColumns).putInt("palSwatch", paletteSwatchDp).putInt("paletteWidth", paletteWidthDp).putInt("toolboxWidth", toolboxWidthDp).putInt("toolboxDensity", toolboxDensity).putBoolean("toolboxCompactV10", true)
             .putString("st_fill", colStr(st.fill)).putString("st_fill2", colStr(st.fill2)).putString("st_stroke", colStr(st.stroke))
             .putFloat("st_sw", st.strokeW).putInt("st_cap", st.cap).putInt("st_join", st.join).putInt("st_dash", st.dash)
             .putBoolean("st_arrow", st.arrow).putFloat("st_alpha", st.alpha).putBoolean("st_shadow", st.shadow)
@@ -415,7 +415,7 @@ class MainActivity : AppCompatActivity() {
         cv.guideColor = sp.getInt("guidec", cv.guideColor); cv.selColor = sp.getInt("selc", cv.selColor)
         cv.snapRadius = sp.getFloat("snapR", cv.snapRadius).coerceIn(4f, 30f); cv.snapNodes = sp.getBoolean("snapN", true)
         cv.snapCenters = sp.getBoolean("snapC", false); cv.snapEdges = sp.getBoolean("snapE", false)
-        fullMode = sp.getBoolean("fullMode", false); leftHanded = sp.getBoolean("leftH", false); cv.pressureStroke = sp.getBoolean("pressure", true); cv.lassoMode = sp.getInt("lassoMode", 2).coerceIn(0, 2); cv.showRulers = sp.getBoolean("rulers", true); cv.tapGestures = sp.getBoolean("tapG", true); cv.handleScale = sp.getFloat("hScale", 1f).coerceIn(0.6f, 2f); cv.freehandEps = sp.getFloat("fhEps", cv.freehandEps).coerceIn(1f, 10f); cv.undoLimit = sp.getInt("undoN", cv.undoLimit).coerceIn(10, 200)
+        fullMode = sp.getBoolean("fullMode", false); hybridMode = sp.getBoolean("hybridMode", false); hybridPaintMode = sp.getBoolean("hybridPaintMode", false); if (hybridMode) fullMode = false; leftHanded = sp.getBoolean("leftH", false); cv.pressureStroke = sp.getBoolean("pressure", true); cv.lassoMode = sp.getInt("lassoMode", 2).coerceIn(0, 2); cv.showRulers = sp.getBoolean("rulers", true); cv.tapGestures = sp.getBoolean("tapG", true); cv.handleScale = sp.getFloat("hScale", 1f).coerceIn(0.6f, 2f); cv.freehandEps = sp.getFloat("fhEps", cv.freehandEps).coerceIn(1f, 10f); cv.undoLimit = sp.getInt("undoN", cv.undoLimit).coerceIn(10, 200)
         panelAlpha = sp.getFloat("pAlpha", panelAlpha).coerceIn(0.3f, 1f); iconDp = sp.getInt("iconDp", iconDp).coerceIn(24, 44)
         paletteColumns = sp.getInt("palCols", paletteColumns).coerceIn(3, 10); paletteSwatchDp = sp.getInt("palSwatch", paletteSwatchDp).coerceIn(22, 52)
         val previousToolboxWidth = sp.getInt("toolboxWidth", 64)
@@ -492,7 +492,7 @@ class MainActivity : AppCompatActivity() {
                 resolveAll()
                 // Properties must not inherit the old selection-driven auto-hidden state.
                 for ((n, p) in panels) if (n != "Quick" && n != "Properties" && !sp.getBoolean("p_${n}_vis", true)) collapse(p)
-                reflow(); if (fullMode) applyLayoutMode(); cv.postDelayed({ cv.fit() }, 80)
+                reflow(); if (fullMode || hybridMode) applyLayoutMode(); cv.postDelayed({ cv.fit() }, 80)
             }, 100)
             return
         }
@@ -510,7 +510,7 @@ class MainActivity : AppCompatActivity() {
             panels["Palette"]?.let { it.x = (w - it.width).toFloat(); it.y = (top + gap).toFloat() }
             panels["Quick"]?.let { it.x = (w - it.width - dp(70)).toFloat(); it.y = (top + gap).toFloat() }
             panels["Objects"]?.let { it.x = (w - it.width - dp(70)).toFloat(); it.y = (top + gap + dp(50)).toFloat() }
-            resolveAll(); if (hideObjects) panels["Objects"]?.let { collapse(it) }; reflow(); if (fullMode) applyLayoutMode(); cv.postDelayed({ cv.fit() }, 80)
+            resolveAll(); if (hideObjects) panels["Objects"]?.let { collapse(it) }; reflow(); if (fullMode || hybridMode) applyLayoutMode(); cv.postDelayed({ cv.fit() }, 80)
         }, 100)
     }
 
@@ -816,7 +816,7 @@ class MainActivity : AppCompatActivity() {
         col.addView(TextView(this).apply { text = "Object snapping is switched on with “Objects” in the status bar."; textSize = 11f })
         head("Layout")
         check("Full canvas layout (small buttons + popup menus)", { fullMode }, { setLayout(it) })
-        check("Left-handed (mirror the buttons)", { leftHanded }, { leftHanded = it; if (fullMode) applyLayoutMode() })
+        check("Left-handed (mirror the buttons)", { leftHanded }, { leftHanded = it; if (fullMode || hybridMode) applyLayoutMode() })
         head("View & gestures")
         check("Show rulers (drag from a ruler to make a guide)", { cv.showRulers }, { cv.showRulers = it })
         check("Two-finger tap = undo, three-finger tap = redo", { cv.tapGestures }, { cv.tapGestures = it })
@@ -1559,7 +1559,7 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) { f.delete() }
     }
 
-    private var fullMode = false; private var leftHanded = false
+    private var fullMode = false; private var hybridMode = false; private var hybridPaintMode = false; private var leftHanded = false
     private val fullViews = ArrayList<View>()
     private var fullStatus: TextView? = null; private var ctxBar: LinearLayout? = null; private var hotbar: LinearLayout? = null
     private var chipFill: View? = null; private var chipLine: View? = null; private var ctxFill: View? = null; private var ctxLine: View? = null; private var ctxW: TextView? = null
@@ -1694,14 +1694,17 @@ class MainActivity : AppCompatActivity() {
         menu("Layout", listOf(
             "Classic panels (default)" to { setLayout(false) },
             "Full canvas (small buttons + popup menus)" to { setLayout(true) },
-            (if (leftHanded) "Left-handed: on  (tap to turn off)" else "Left-handed: off  (tap to turn on)") to { leftHanded = !leftHanded; if (fullMode) applyLayoutMode(); saveUi() }))
+            "Hybrid Studio (Vector + Paint)" to { setHybridLayout() },
+            (if (leftHanded) "Left-handed: on  (tap to turn off)" else "Left-handed: off  (tap to turn on)") to { leftHanded = !leftHanded; if (fullMode || hybridMode) applyLayoutMode(); saveUi() }))
     }
 
-    private fun setLayout(full: Boolean) { fullMode = full; applyLayoutMode(); saveUi() }
+    private fun setLayout(full: Boolean) { fullMode = full; hybridMode = false; hybridPaintMode = false; applyLayoutMode(); saveUi() }
+
+    private fun setHybridLayout() { fullMode = false; hybridMode = true; hybridPaintMode = false; applyLayoutMode(); saveUi() }
 
     private fun applyLayoutMode() {
         try { applyLayoutModeUnsafe() } catch (e: Throwable) {
-            reportError(e); fullMode = false; fullViews.forEach { root.removeView(it) }; fullViews.clear(); cv.rulersSuppressed = false
+            reportError(e); fullMode = false; hybridMode = false; fullViews.forEach { root.removeView(it) }; fullViews.clear(); cv.rulersSuppressed = false
             panels.values.forEach { it.visibility = View.VISIBLE }; root.post { reflow() }
         }
     }
@@ -1710,10 +1713,10 @@ class MainActivity : AppCompatActivity() {
         tree?.dismiss()
         fullViews.forEach { root.removeView(it) }; fullViews.clear()
         fullStatus = null; ctxBar = null; hotbar = null; chipFill = null; chipLine = null; ctxFill = null; ctxLine = null; ctxW = null
-        if (fullMode) {
+        if (fullMode || hybridMode) {
             panels.values.forEach { it.visibility = View.GONE }
             cv.rulersSuppressed = true
-            buildFullUi(); updateFullUi()
+            buildFullUi(); if (hybridMode) buildHybridControls(); updateFullUi()
             root.post { reflow(); cv.postDelayed({ cv.fit() }, 80) }
         } else {
             cv.rulersSuppressed = false
@@ -1780,25 +1783,72 @@ class MainActivity : AppCompatActivity() {
         val w = TextView(this).apply { setTextColor(Color.WHITE); textSize = 12f; minWidth = dp(46); gravity = Gravity.CENTER }; ctxW = w
         bar.addView(f); bar.addView(l)
         bar.addView(chip("−") { cv.setStrokeW(max(0f, obj().strokeW - 0.1f)) }); bar.addView(w); bar.addView(chip("+") { cv.setStrokeW(obj().strokeW + 0.1f) })
-        bar.addView(chip("⧉") { cv.duplicate() }); bar.addView(chip("🗑") { cv.deleteSel() }); bar.addView(chip("⋯") { treeOpen("Properties", propNodes()) })
+        bar.addView(chip("⧉") { cv.duplicate() }); bar.addView(chip("🗑") { cv.deleteSel() })
         ctxBar = bar
         addFull(bar, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, wrap, wrap, 0, 0, 0, s + m * 2)
     }
 
+    /** Hybrid Studio reuses the proven Full Canvas overlay, then adds a compact Vector/Paint mode switch. */
+    private fun buildHybridControls() {
+        val switcher = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(5), dp(3), dp(5), dp(3))
+            background = GradientDrawable().apply { setColor(0xE61F2329.toInt()); cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0x99E5A93C.toInt()) }
+        }
+        fun modeChip(label: String, paint: Boolean) = TextView(this).apply {
+            text = label; textSize = 11f; setPadding(dp(12), dp(8), dp(12), dp(8)); gravity = Gravity.CENTER
+            setTextColor(if (hybridPaintMode == paint) Color.BLACK else Color.WHITE)
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(if (hybridPaintMode == paint) GOLD else Color.TRANSPARENT) }
+            setOnClickListener { hybridPaintMode = paint; applyLayoutMode(); saveUi(); if (paint) showPaintFoundationInfo() }
+        }
+        switcher.addView(modeChip("VECTOR", false)); switcher.addView(modeChip("PAINT", true))
+        addFull(switcher, Gravity.TOP or Gravity.CENTER_HORIZONTAL, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0, dp(48), 0, 0)
+        val studio = fab("▦") { hybridPanelMenu() }
+        addFull(studio, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, dp(44), dp(44), 0, 0, 0, dp(62))
+    }
+
+    private fun updateHybridModeUi() {
+        // The switch is intentionally a workspace selector, not a claim that raster tools already exist.
+        fullStatus?.text = if (hybridPaintMode) "HYBRID STUDIO  •  PAINT WORKSPACE FOUNDATION" else "HYBRID STUDIO  •  VECTOR WORKSPACE"
+        fullStatus?.setTextColor(if (hybridPaintMode) GOLD else 0xAAFFFFFF.toInt())
+    }
+
+    private fun hybridPanelMenu() {
+        menu("Hybrid Studio", listOf(
+            "Layers & Objects" to { treeOpen("VecDraw", rootNodes()) },
+            "Colour" to { openColourPopup(false) },
+            "Brush Studio (foundation)" to { AlertDialog.Builder(this, R.style.AppDialog).setTitle("Brush Studio").setMessage("Brush management and the raster brush engine are planned for the next Hybrid Studio milestone. Existing vector tools remain available.").setPositiveButton("OK", null).show() },
+            "Paint categories (foundation)" to { paintCategoryMenu() },
+            "Layout settings" to { layoutMenu() }
+        ))
+    }
+
+    private fun paintCategoryMenu() {
+        menu("Paint tool categories", listOf("Drawing", "Painting", "Blending", "Selection", "Transform", "Effects").map { category ->
+            "$category  •  planned" to { showPaintFoundationInfo() }
+        })
+    }
+
+    private fun showPaintFoundationInfo() {
+        AlertDialog.Builder(this, R.style.AppDialog).setTitle("Paint workspace foundation")
+            .setMessage("The Hybrid Studio layout and Vector/Paint workspace switch are in place. Raster painting, brush presets, blending and paint-layer rendering are not implemented in this milestone yet. Your existing vector document and tools are preserved.")
+            .setPositiveButton("OK", null).show()
+    }
+
     private fun updateFullUi() {
-        if (!fullMode) return
+        if (!fullMode && !hybridMode) return
         if (recentTools.firstOrNull() != cv.tool) { recentTools.remove(cv.tool); recentTools.add(0, cv.tool); while (recentTools.size > 3) recentTools.removeAt(recentTools.size - 1) }
-        hotbar?.let { hb -> hb.removeAllViews(); for (t in recentTools) hb.addView(hotButton(t)) }
+        hotbar?.let { hb -> hb.visibility = if (hybridMode && hybridPaintMode) View.GONE else View.VISIBLE; hb.removeAllViews(); for (t in recentTools) hb.addView(hotButton(t)) }
         val o = obj()
         chipFill?.let { setSwatch(it, o.fill) }; chipLine?.let { setSwatch(it, o.stroke) }
         ctxFill?.let { setSwatch(it, o.fill) }; ctxLine?.let { setSwatch(it, o.stroke) }
         ctxW?.text = "${fmt(o.strokeW)}mm"
-        ctxBar?.visibility = if (cv.sel.isNotEmpty()) View.VISIBLE else View.GONE
+        ctxBar?.visibility = if (cv.sel.isNotEmpty() && !hybridPaintMode) View.VISIBLE else View.GONE
+        if (hybridMode) updateHybridModeUi()
     }
 
     /** The overlay buttons fade while a finger is on the canvas so they never get in the way. */
     private fun fadeFull(touching: Boolean) {
-        if (!fullMode) return
+        if (!fullMode && !hybridMode) return
         fadeHandler.removeCallbacksAndMessages(null)
         if (touching) fullViews.forEach { it.animate().alpha(0.12f).setDuration(120).start() }
         else fadeHandler.postDelayed({ fullViews.forEach { it.animate().alpha(1f).setDuration(250).start() } }, 900)

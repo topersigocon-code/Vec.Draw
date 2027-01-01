@@ -1,0 +1,13 @@
+VEC.DRAW UPDATE 16 — VALIDATION SUMMARY
+
+Archive integrity: PASS (zip test completed without errors)
+CI YAML syntax: PASS for ci.yml, build.yml, unpack-and-build.yml, and standalone Update 16 CI file
+CI signing secret/release reference scan: PASS (no signing secrets or assembleRelease steps in CI workflows)
+Signing-material scan: PASS (no JKS, keystore, P12, or PFX files in project archive)
+Version metadata: 0.4.0 / versionCode 13
+
+Not performed:
+- Android Gradle build and instrumentation/device tests. The working environment has no Android SDK or Gradle executable configured.
+- Runtime UI validation on the user's phone.
+
+GitHub Actions must perform the actual Gradle test/build. Do not treat this archive validation as a successful APK build.

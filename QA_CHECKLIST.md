@@ -122,3 +122,13 @@ Run these checks on a debug APK built from the same commit. Record device model,
 - [ ] Single-tap Object Manager selection still works; long-press opens object actions without triggering a second selection action.
 - [ ] Full Canvas contextual bar still appears only while a selection exists.
 - [ ] Existing documents open and save without format migration or data loss.
+
+
+## Update 16 — Hybrid Studio checks
+- [ ] Select Hybrid Studio from Layout and confirm the canvas remains dominant.
+- [ ] Confirm Vector / Paint selection persists after closing and reopening the app.
+- [ ] Confirm Vector mode retains existing vector tools and selection controls.
+- [ ] Confirm Paint foundation clearly reports that raster painting is not yet implemented.
+- [ ] Open Hybrid Studio menu and verify Layers & Objects, Colour, Brush Studio foundation, and Paint categories are reachable.
+- [ ] Switch between Classic, Full Canvas, and Hybrid Studio without losing document content.
+- [ ] Confirm CI uploads the Debug APK on success and diagnostic artifact on both success and failure.

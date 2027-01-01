@@ -1,0 +1,25 @@
+VEC.DRAW — UPDATE 16
+Version: 0.4.0 (versionCode 13)
+Base: User-supplied Vec.Draw-main(1).zip
+
+GOAL
+Establish Hybrid Studio using Full Canvas as the structural foundation.
+
+IMPLEMENTED
+- Added Hybrid Studio as a third selectable layout.
+- Reused the Full Canvas canvas-first overlay structure and compact controls.
+- Added Vector / Paint workspace switch and persisted its selection.
+- Added a Hybrid Studio panel menu for Layers & Objects, Colour, Brush Studio foundation, and Paint tool categories.
+- Paint mode is explicitly marked as a foundation only. Raster painting, brush rendering, blending, and paint-layer rendering are NOT implemented in this update; no false working-tool claims are made.
+- Preserved the Classic and Full Canvas layout paths.
+- Updated master prompt, roadmap, and QA checklist.
+- CI now builds Debug APK only, runs debug unit tests, records environment and Gradle logs, and always uploads a diagnostic artifact. Release-signing secret references and signing steps were removed from the CI workflow.
+
+IMPORTANT
+This is a workspace foundation milestone, not completion of the raster painting engine. The user's phone and GitHub Actions must validate the actual Android build and interaction behavior. No build-pass claim is made here.
+
+NEXT
+1. Upload the complete project archive through the existing safe unpack workflow.
+2. Run Android CI and share the Debug APK / diagnostic artifact result.
+3. Test switching among Classic, Full Canvas, and Hybrid Studio on device.
+4. Begin the raster document/layer model and brush engine only after this layout is confirmed stable.

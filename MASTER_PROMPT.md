@@ -105,6 +105,8 @@ The current signature **gold accent** must be retained. Preserve the existing Da
 - Keep alternative workspace layouts optional and selectable in Settings.
 - Suggested alternatives: Full Canvas, Illustration, Typography, and Custom.
 - Do not remove the current Classic panels or Full Canvas behavior.
+- Add **Hybrid Studio** as a third selectable workspace, using the Full Canvas layout as its structural foundation: canvas-first, compact overlays, and expandable studio controls. Preserve Classic Workspace and Full Canvas unchanged.
+- Hybrid Studio must distinguish Vector and Paint workspaces while retaining one document context. Never represent planned raster capabilities as implemented; enable Paint tools only when the raster engine and paint-layer model are actually delivered and tested.
 
 ### 6.2 Workspace customization
 

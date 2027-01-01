@@ -107,3 +107,13 @@ Toolbox width and vertical density customization are implemented and persisted. 
 - [ ] Verify bottom-edge dragging, scrolling, docking, and panel restoration on the phone.
 - [ ] Run GitHub Actions build and test all existing tool interactions.
 \n## Completed in Update 12\n- Compact Palette panel with 20 dp minimum width and configurable width.\n- Vertical height resizing via bottom drag handle.\n- Persisted Palette panel dimensions and position.\n
+
+## Update 16 — Hybrid Studio foundation (0.4.0)
+- [x] Add Hybrid Studio as a third layout, built on the existing Full Canvas structure.
+- [x] Preserve Classic Workspace and Full Canvas as separate selectable layouts.
+- [x] Add persisted Vector / Paint workspace selection in Hybrid Studio.
+- [x] Add compact Hybrid Studio access to Layers & Objects, Colour, Brush Studio foundation, and Paint categories.
+- [x] Clearly identify raster painting and brush-engine features as planned; do not expose non-functional paint tools as working tools.
+- [x] Change CI to Debug APK + always-uploaded diagnostics only; remove release-signing secret references from the CI workflow.
+- [ ] Verify the Debug APK and all existing vector workflows on the user's Android device.
+- [ ] Implement and validate the raster engine, raster paint layers, and brush rendering in later milestones before enabling Paint tools.
